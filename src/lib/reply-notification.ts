@@ -41,12 +41,24 @@ export async function notifyReplyIfBackground(userPrompt: string): Promise<boole
 }
 
 export async function initReplyNotificationActions(): Promise<() => Promise<void>> {
-  const listener = await onAction((notification) => {
-    if (notification.extra?.kind !== REPLY_NOTIFICATION_KIND) return;
+  const listener = await onAction((_notification) => {
+    // v0.4.1 — was filtered on notification.extra?.kind, but the Windows
+    // notification plugin does not round-trip `extra` through its
+    // activation event, so the filter never matched and clicks were
+    // swallowed. This app sends exactly one notification kind, so any
+    // activation = reply-ready → show + focus + ensure chat view.
     const appWindow = getCurrentWindow();
-    void appWindow.show().then(() => appWindow.setFocus()).catch((error) => {
-      console.warn("[P1-12] Failed to focus window from notification:", error);
-    });
+    void appWindow
+      .show()
+      .then(() => appWindow.setFocus())
+      .then(() => {
+        // main.ts listens and switches to the chat view (the v0.4.1
+        // view switcher may have left Bot Chat / Peer DM frontmost).
+        window.dispatchEvent(new CustomEvent("hermes-notification-activate"));
+      })
+      .catch((error) => {
+        console.warn("[P1-12] Failed to focus window from notification:", error);
+      });
   });
   return () => listener.unregister();
 }

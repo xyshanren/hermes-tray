@@ -223,7 +223,7 @@ function UserBubble({ msg }: { msg: ChatMessage }) {
   // vector if the model ever echoes user input back to another
   // user. main.ts guarantees user text comes from a trusted textarea.
   return (
-    <div class="message user">
+    <div class="message user" data-message-id={msg.id ?? undefined}>
       <div class="message-content">{msg.content}</div>
       {msg.attachments && msg.attachments.length > 0 ? (
         <AttachmentStrip attachments={msg.attachments} />
@@ -279,7 +279,7 @@ function AssistantBubble({ msg }: { msg: ChatMessage }) {
     }
   };
   return (
-    <div class="message assistant">
+    <div class="message assistant" data-message-id={msg.id ?? undefined}>
       <div class="message-avatar">🤖</div>
       <div
         class="message-content"

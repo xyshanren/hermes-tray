@@ -68,6 +68,13 @@ export interface SettingsModalProps {
     defaultProjectPath: string | null;
     defaultModel: string | null;
   }) => void;
+  /**
+   * v0.4.1 — called after `session_clear_all` succeeds so main.ts can
+   * reset the current-session pointer and reload the sidebar. Without
+   * this the sidebar kept showing stale session titles after a clear
+   * (MSI verification item 9).
+   */
+  onSessionsCleared?: () => void;
 }
 
 // ── Gateway mode ──────────────────────────────────────────────────────────
@@ -84,7 +91,7 @@ interface ConnectionTestState {
 
 // ── Main modal ────────────────────────────────────────────────────────────
 
-export function SettingsModal({ onDefaultsChanged }: SettingsModalProps) {
+export function SettingsModal({ onDefaultsChanged, onSessionsCleared }: SettingsModalProps) {
   const [open, setOpen] = useState(settingsStore.getOpen());
   useEffect(() => settingsStore.subscribe(setOpen), []);
   // v0.3-alpha-34: keyboard focus trap (Tab cycling + auto-focus on
@@ -359,6 +366,9 @@ export function SettingsModal({ onDefaultsChanged }: SettingsModalProps) {
         `共删除 ${removed} 个会话（消息 + 标签随外键级联删除）`,
         "success",
       );
+      // v0.4.1 — tell main.ts to drop the current-session pointer and
+      // reload the sidebar (else stale titles lingered until restart).
+      onSessionsCleared?.();
       settingsStore.setOpen(false);
     } catch (e) {
       showToast("清除失败", String(e), "error");

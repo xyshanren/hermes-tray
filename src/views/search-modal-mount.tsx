@@ -10,7 +10,7 @@ import { SearchModal } from "./search-modal";
 import { searchModalStore } from "./search-modal-store";
 
 export function mountSearchModal(opts: {
-  onSelect: (sessionId: string) => void;
+  onSelect: (sessionId: string, messageId?: string) => void;
 }): void {
   const root = document.getElementById("search-modal");
   if (!root) {

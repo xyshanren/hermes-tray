@@ -15,7 +15,7 @@ import { searchModalStore } from "./search-modal-store";
 
 interface SearchModalProps {
   /** Called when the user picks a result. main.ts handles sidebar+selectSession. */
-  onSelect: (sessionId: string) => void;
+  onSelect: (sessionId: string, messageId?: string) => void;
 }
 
 const SEARCH_LIMIT = 20;
@@ -129,7 +129,7 @@ export function SearchModal({ onSelect }: SearchModalProps) {
     } else if (e.key === "Enter" && activeIdx >= 0 && activeIdx < hits.length) {
       e.preventDefault();
       searchModalStore.setOpen(false);
-      onSelect(hits[activeIdx].session_id);
+      onSelect(hits[activeIdx].session_id, hits[activeIdx].message_id);
     }
   }
 
@@ -175,7 +175,7 @@ export function SearchModal({ onSelect }: SearchModalProps) {
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={() => {
                     searchModalStore.setOpen(false);
-                    onSelect(hit.session_id);
+                    onSelect(hit.session_id, hit.message_id);
                   }}
                 >
                   <div class="search-result-title">

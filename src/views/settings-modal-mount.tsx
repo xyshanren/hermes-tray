@@ -17,6 +17,7 @@ export function mountSettingsModal(opts: {
     defaultProjectPath: string | null;
     defaultModel: string | null;
   }) => void;
+  onSessionsCleared?: () => void;
 }): void {
   const root = document.getElementById("settings-modal");
   if (!root) {
@@ -38,5 +39,11 @@ export function mountSettingsModal(opts: {
     if (e.target === root) settingsStore.setOpen(false);
   });
 
-  render(<SettingsModal onDefaultsChanged={opts.onDefaultsChanged} />, root);
+  render(
+    <SettingsModal
+      onDefaultsChanged={opts.onDefaultsChanged}
+      onSessionsCleared={opts.onSessionsCleared}
+    />,
+    root,
+  );
 }

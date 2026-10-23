@@ -460,6 +460,26 @@ async function handleSessionLoadMore(): Promise<void> {
 // Exposed for potential external use
 
 
+/**
+ * v0.4.1 — scroll the chat view to a specific message (search-result
+ * jump) and flash-highlight it. Waits up to ~2s for the bubble to
+ * render (selectSession loads messages async before Preact paints).
+ */
+function scrollToMessage(messageId: string): void {
+  const deadline = Date.now() + 2000;
+  const tryFind = (): void => {
+    const el = document.querySelector(`[data-message-id="${CSS.escape(messageId)}"]`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("message-flash");
+      window.setTimeout(() => el.classList.remove("message-flash"), 2400);
+      return;
+    }
+    if (Date.now() < deadline) window.setTimeout(tryFind, 100);
+  };
+  tryFind();
+}
+
 async function selectSession(id: string): Promise<void> {
   currentSessionId = id;
   // v0.2-alpha-17: the Preact <SessionList> view reads activeId from
@@ -578,6 +598,10 @@ async function createSession(welcomePersonaName?: string | null): Promise<string
     currentSession = session;
     syncProjectPickerStore();
     state.messages = [];
+    // v0.4.1 — after 清除所有会话 the first-run card shows because
+    // hasSessions=false; creating a session here must flip it back or
+    // the "创建第一个会话" card stayed on screen after the click.
+    chatStore.setHasSessions(true);
     // v0.3.0 P1-1 — one-shot UX: clear the welcome-card chip selection
     // so the next time the first-run card shows (e.g. after deleting
     // all sessions) the user starts from an unselected state again.
@@ -1232,6 +1256,18 @@ window.addEventListener('DOMContentLoaded', async () => {
       // "hermes-agent" (CONFIG.defaultModel fallback) on screen.
       if (modelName) modelName.textContent = state.currentModel || model || CONFIG.defaultModel;
     },
+    // v0.4.1 — after 清除所有会话: drop the current-session pointer,
+    // clear the chat area (same shape as handleSessionDelete), reload
+    // the sidebar. Without this the stale titles lingered until restart.
+    onSessionsCleared: () => {
+      currentSessionId = null;
+      currentSession = null;
+      projectPickerStore.setSession(null, null);
+      state.messages = [];
+      chatWelcomeStore.setContext(null);
+      chatStore.setMessages([]);
+      loadSessionList();
+    },
   });
 
   // ── Session Sidebar ───────────────────────────────────────────────────────
@@ -1274,13 +1310,35 @@ window.addEventListener('DOMContentLoaded', async () => {
   // closeSearchModal, which drive the searchModalStore the component
   // subscribes to.
   mountSearchModal({
-    onSelect: async (sessionId) => {
+    onSelect: async (sessionId, messageId) => {
       // v0.2-alpha-17: read visibility from sidebarStore so the search
       // result click surfaces the sidebar (lets the user see the
       // selected session highlight in the list).
       if (!sidebarStore.get()) sidebarStore.setVisible(true);
       await selectSession(sessionId);
+      // v0.4.1 — jump to the matched message (was: only opened the
+      // session, leaving the user at the bottom with no anchor).
+      if (messageId) scrollToMessage(messageId);
     },
+  });
+
+  // v0.4.1 — share-link import lands a new session: select it and
+  // refresh the sidebar (previously the sidebar didn't show the
+  // imported session until manual refresh). Fired from share-modal.
+  window.addEventListener("hermes-session-imported", (e) => {
+    const sessionId = (e as CustomEvent<{ sessionId: string }>).detail?.sessionId;
+    if (!sessionId) return;
+    void (async () => {
+      await selectSession(sessionId);
+      await loadSessionList();
+    })();
+  });
+
+  // v0.4.1 — reply-notification activation: show + focus (done in
+  // reply-notification.ts) AND make sure the chat view is frontmost
+  // (the v0.4.1 view switcher may have left Bot Chat / Peer DM up).
+  window.addEventListener("hermes-notification-activate", () => {
+    switchView("chat");
   });
 
   // v0.2-alpha-17: mount the sidebar visibility wiring (DOM toggle)

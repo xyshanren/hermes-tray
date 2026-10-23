@@ -4178,3 +4178,22 @@ html, body {
 .view-switch-manage {
   flex: 0 0 auto;
 }
+
+/* v0.4.1 — search-result jump highlight (scrollToMessage in main.ts) */
+.message-flash {
+  animation: message-flash 2.4s ease-out;
+}
+
+@keyframes message-flash {
+  0%,
+  60% {
+    background-color: rgba(124, 58, 237, 0.18);
+    box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.12);
+    border-radius: 10px;
+  }
+
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
