@@ -42,9 +42,17 @@ export function ShareImportModal() {
       const newId = await executeShareImport(invoke, doc);
       clearShareHash();
       shareStore.setPending(null);
+      shareStore.setImporting(false);
+      // v0.4.1 — was missing: without reset, a second import in the same
+      // app run rendered a permanently-disabled "导入中…" button.
+      // Notify main.ts to select + list-refresh the new session (the
+      // sidebar previously didn't show it until manual refresh).
+      window.dispatchEvent(
+        new CustomEvent("hermes-session-imported", { detail: { sessionId: newId } }),
+      );
       showToast(
         "已导入",
-        `${msgCount} 条消息 → ${newId}`,
+        `${msgCount} 条消息 → ${doc.session.title}`,
         "success",
       );
     } catch (e) {
@@ -145,16 +153,25 @@ function PasteImportView() {
       setError("请先粘贴分享链接");
       return;
     }
+    // v0.4.1 — MSI verification item 6: copy channels (IM apps, editors)
+    // inject line breaks / spaces into long base64url payloads, and
+    // base64UrlDecode throws on them → "无法解析分享链接". Strip ALL
+    // whitespace before normalizing; base64url never contains any.
+    const compact = trimmed.replace(/\s+/g, "");
     // Normalise the input to a `#share=...` hash so validateShareHash
     // (which expects a URL fragment) can handle all three shapes.
     let hash: string;
-    if (trimmed.startsWith("#share=")) {
-      hash = trimmed;
-    } else if (trimmed.includes("#share=")) {
-      hash = "#" + trimmed.slice(trimmed.indexOf("#share="));
+    if (compact.startsWith("#share=")) {
+      hash = compact;
+    } else if (compact.includes("#share=")) {
+      // v0.4.1 — was `"#" + compact.slice(...)`, which produced
+      // "##share=…" (slice already keeps the "#") and made
+      // SHARE_FRAGMENT_RE no-match → every full-URL paste failed with
+      // "无法解析分享链接" (MSI verification item 6 root cause).
+      hash = compact.slice(compact.indexOf("#share="));
     } else {
       // Assume a raw base64url payload.
-      hash = `#share=${trimmed}`;
+      hash = `#share=${compact}`;
     }
     // v0.3.0 P1-13 — validateShareHash is async (verifies the v2 SHA-256
     // checksum via crypto.subtle.digest). v1 docs skip the checksum and

@@ -84,5 +84,11 @@ export function sanitizeErrorMessage(s: string): string {
   //    "IPC 调用失败" prefix so the user still knows what failed.
   out = out.replace(/Error invoking remote method '[^']+'/g, "IPC 调用失败");
 
+  // 7. reqwest transport failure (v0.4.1 — surfaced by MSI verification
+  //    item 7: "error sending request for url (http://...)" rode straight
+  //    into the fatal banner). Collapse the driver text; the caller's own
+  //    context (e.g. the gateway URL suffix) stays intact.
+  out = out.replace(/error sending request for url \([^)]*\)/gi, "网络请求失败");
+
   return out;
 }

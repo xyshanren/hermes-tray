@@ -664,9 +664,7 @@ async fn hermes_proxy_post_stream(
         let valid_up_to = utf8_boundary(&carry);
         if valid_up_to > 0 {
             // SAFETY: utf8_boundary verifies the prefix is valid UTF-8.
-            let text = unsafe {
-                std::str::from_utf8_unchecked(&carry[..valid_up_to])
-            }.to_string();
+            let text = unsafe { std::str::from_utf8_unchecked(&carry[..valid_up_to]) }.to_string();
             let _ = window.emit("hermes-stream-chunk", &text);
             // Shift the leftover bytes to the front of the buffer.
             carry.drain(..valid_up_to);

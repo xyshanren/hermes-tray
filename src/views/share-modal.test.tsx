@@ -335,3 +335,63 @@ describe("ShareImportModal rendering", () => {
     expect(importBtn?.disabled).toBe(true);
   });
 });
+
+// ── PasteImportView — v0.4.1 MSI verification item 6 ────────────────────
+//
+// Copy channels (IM apps / editors) wrap long base64url payloads with
+// line breaks; base64UrlDecode used to throw on them → "无法解析分享链接".
+// The paste normalizer must strip all whitespace before decoding.
+
+describe("PasteImportView whitespace handling", () => {
+  it("validateShareHash handles a whitespace-mangled hash (pure)", async () => {
+    const doc = {
+      version: 1 as const,
+      session: { id: "s1", title: "粘贴测试" },
+      messages: [{ role: "user", content: "hello" }],
+    };
+    const url = buildShareUrl(encodeShareDoc(doc), "https://x.com", "/");
+    const mangled = url.replace(/(.{30})/g, "$1\n  ");
+    const compact = mangled.replace(/\s+/g, "");
+    const hash = compact.slice(compact.indexOf("#share="));
+    const result = await validateShareHash(hash);
+    expect(result.ok).toBe(true);
+  });
+
+  it("parses a link mangled with line breaks and spaces", async () => {
+    const doc = {
+      version: 1 as const,
+      session: { id: "s1", title: "粘贴测试" },
+      messages: [{ role: "user", content: "hello" }],
+    };
+    const url = buildShareUrl(encodeShareDoc(doc), "https://x.com", "/");
+    // Simulate an IM app hard-wrapping the link every ~30 chars.
+    const mangled = url.replace(/(.{30})/g, "$1\n  ");
+
+    mountShareImportModalInto();
+    await flushRender();
+    shareStore.setPasteOpen(true);
+    await flushRender();
+
+    const textarea = document.querySelector<HTMLTextAreaElement>(
+      "#share-import-modal textarea",
+    );
+    expect(textarea).not.toBeNull();
+    textarea!.value = mangled;
+    textarea!.dispatchEvent(new Event("input", { bubbles: true }));
+    await flushRender();
+
+    const parseBtn = [...document.querySelectorAll<HTMLButtonElement>("#share-import-modal button")].find(
+      (b) => b.textContent?.includes("解析链接"),
+    );
+    expect(parseBtn).toBeDefined();
+    parseBtn!.click();
+    await flushRender();
+
+    // Success = pending doc set (preview mode), no inline error text.
+    expect(shareStore.get().pending).not.toBeNull();
+    expect(shareStore.get().pending?.session.title).toBe("粘贴测试");
+    expect(document.querySelector("#share-import-modal")?.textContent).not.toContain(
+      "无法解析分享链接",
+    );
+  });
+});

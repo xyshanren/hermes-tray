@@ -148,4 +148,18 @@ describe("humanizeError", () => {
     expect(out).toContain("<path>");
     expect(out).not.toContain("Users");
   });
+
+  // v0.4.1 — MSI verification item 7: the raw reqwest transport text rode
+  // straight into the fatal banner. Collapse it; keep caller context.
+  it("collapses raw reqwest transport text (rule 7)", () => {
+    const out = sanitizeErrorMessage(
+      "连接失败: error sending request for url (http://127.0.0.1:8642/v1/chat/completions) (http://127.0.0.1:8642)",
+    );
+    expect(out).not.toContain("error sending request");
+    expect(out).not.toContain("/v1/chat/completions");
+    expect(out).toContain("网络请求失败");
+    expect(out).toContain("连接失败");
+    // The trailing gateway URL the caller appends stays (local, non-secret).
+    expect(out).toContain("127.0.0.1:8642");
+  });
 });

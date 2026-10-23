@@ -28,6 +28,7 @@ import { hermesPostStream } from "./api";
 import { chatStore } from "../views/chat-view-store";
 import type { ChatMessage, ChatMessageBar } from "../views/chat-view-store";
 import { buildMultimodalContent } from "./multimodal";
+import { humanizeError } from "./humanizeError";
 import { pickModelForRequest } from "./modelPicker";
 import { getGatewayUrl } from "./state";
 import { notifyReplyIfBackground } from "./reply-notification";
@@ -359,7 +360,9 @@ export async function sendChatMessage(): Promise<void> {
   } catch (error) {
     deps.setIsStreaming(false);
     console.error("Send message error:", error);
-    const errorMsg = error instanceof Error ? error.message : String(error);
+    // v0.4.1 — P14 last-mile: route the raw reqwest/IPC error through the
+    // humanizer so toasts/banners never show raw driver text or URLs.
+    const errorMsg = humanizeError(error);
 
     // v0.2-alpha-16: discard the half-written streaming bubble (the
     // store clears its slot) and surface the error through the
