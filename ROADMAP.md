@@ -1,5 +1,11 @@
 # Hermes Tray — Roadmap (v0.4.0 shipped → v0.4.1)
 
+> **长尾问题 (2026-10-23 记录)**
+>
+> | # | 问题 | 状态 |
+> |---|---|---|
+> | LT-1 | Windows 通知卡片点击无法唤起/聚焦窗口。已做: tauri-plugin-notification JS+Rust 两侧从 2.3.3 升到 2.4.0 (桌面端点击上报 #3671 在 2.4.0 才引入); 前端 onAction 去掉 extra.kind 过滤 (Windows 不回传 extra)。用户重测仍不响应。**用户裁定: 小瑕疵, 挂长尾**。后续诊断方向: ① 确认点击时 toast 仍在屏 (Action Center 点击不上报是 2.4.0 文档明示限制); ② WebView2 环境下 onAction 事件是否真正到达前端 (Rust 侧 `NotificationExt::on_action` 打日志验证); ③ 必要时改走 Rust 侧 handler + `window.emit` 事件桥。 | 挂起 |
+
 > **v0.4.0** shipped on master (tag `v0.4.0`, commit `7f9ce3f`):
 > Sprint 16 档 D 4 块 UI (Bot Chat / peer DM / training tier warning /
 > protected files approval) 全部落地, **mock 实现, 0 改 Rust**。
@@ -62,7 +68,10 @@
 
 **MSI 验证**: 本地 `npm run tauri build` 产出 MSI (首次验证 alpha-36
 CSP / withGlobalTauri=false / capability 收紧后的打包路径); 8/8 人工
-checklist 仍需用户装包执行。
+checklist 仍需用户装包执行 — 清单正文见
+[`verification/v0.4.1-msi-checklist.md`](./verification/v0.4.1-msi-checklist.md)
+(8 项 = alpha-36 安全加固 P5/P9-P15, 2026-09-19 10:24 构建的 MSI 已含
+alpha-41/42 代码, 无需重打)。
 
 **外部依赖 (阻塞中, 2026-09-19 确认无变化)**
 

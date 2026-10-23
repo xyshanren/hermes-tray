@@ -58,3 +58,6 @@ tests/integration/.pytest_cache/
 # Commit message drafts (agent working files, not source)
 alpha-*-commit-msg.txt
 v*-commit-msg.txt
+
+# Verification screenshots (user-generated, not versioned)
+tests/img/
