@@ -66,12 +66,13 @@
    维持 blocked, 等 agent-cn 定审批事件协议 (SSE event? IPC?)。
    alpha-40 的弹窗 UI + protectedFiles matcher 已就绪, 协议定了即可接。
 
-**MSI 验证**: 本地 `npm run tauri build` 产出 MSI (首次验证 alpha-36
-CSP / withGlobalTauri=false / capability 收紧后的打包路径); 8/8 人工
-checklist 仍需用户装包执行 — 清单正文见
+**MSI 验证**: 本地 `npm run tauri build` 产出 MSI (验证 alpha-36
+CSP / withGlobalTauri=false / capability 收紧后的打包路径)。首轮
+10-22 验证发现的问题 (CJK 搜索 / P13 / P14 / 清空会话 / P10 碎图)
+修复已全部合入, 2026-11-28 18:44 重打 `Hermes 助手_0.4.1_x64_zh-CN.msi`;
+待用户按清单复测受影响项 — 清单正文见
 [`verification/v0.4.1-msi-checklist.md`](./verification/v0.4.1-msi-checklist.md)
-(8 项 = alpha-36 安全加固 P5/P9-P15, 2026-09-19 10:24 构建的 MSI 已含
-alpha-41/42 代码, 无需重打)。
+(8 项 = alpha-36 安全加固 P5/P9-P15 + 追加第 9 项清空会话)。
 
 **外部依赖 (阻塞中, 2026-09-19 确认无变化)**
 
