@@ -68,9 +68,14 @@
 
 **MSI 验证**: 本地 `npm run tauri build` 产出 MSI (验证 alpha-36
 CSP / withGlobalTauri=false / capability 收紧后的打包路径)。首轮
-10-22 验证发现的问题 (CJK 搜索 / P13 / P14 / 清空会话 / P10 碎图)
-修复已全部合入, 2026-11-28 18:44 重打 `Hermes 助手_0.4.1_x64_zh-CN.msi`;
-待用户按清单复测受影响项 — 清单正文见
+10-22 验证发现的问题 (CJK 搜索 / P13 / P14 / 清空会话) 修复合入后
+11-28 重打, 11-29 用户复测: 搜索+定位高亮 / P13 往返 / 清空+欢迎卡 /
+P15 emoji / P14 文案 全过; **P10 碎图复发** — 真根因是 v0.3.0 P1-10
+与首个 P10 修复都落在死模块 `src/formatMessage.ts` (活链路
+chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
+`marked.parse` 零 sanitize, 见 AGENTS.md 教训⑤), 活管线修复
+`0f6becc` + 备份恢复自动刷新 `4a61174` 后再次重打 MSI —
+清单正文见
 [`verification/v0.4.1-msi-checklist.md`](./verification/v0.4.1-msi-checklist.md)
 (8 项 = alpha-36 安全加固 P5/P9-P15 + 追加第 9 项清空会话)。
 

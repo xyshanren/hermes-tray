@@ -181,6 +181,30 @@ Preact panel render 进 shell 但父级 `display: none` 没被同步。
 2. v0.3 candidate: 抽 helper `mountOverlay(store, root, view)` 包这套
    sync 逻辑，避免 4 处复制粘贴。
 
+### 教训 ⑤ 安全修复必须验证它落在**活链路**上（死模块回归，2026-11-29）
+
+**踩坑**：P10 markdown sanitize 修了两次都"全绿"（单测 17/17 过、tsc
+干净）但真机碎图依旧。第三次追查才发现：v0.3.0 P1-10 的 DOMPurify
+修复和第一次 P10 修复都打在 `src/formatMessage.ts` —— 一个只被自己
+测试 import 的**死模块**（alpha-16/17 Preact 拆分时活路径切到
+`lib/chat-formatters.ts`，镜像被遗忘）。真机的 formatMessage 自拆分起
+就是裸 `marked.parse`，零 sanitize，只有 CSP 兜底了两年。
+
+**根因**：
+1. 拆分时留了镜像模块没删，安全修复对着"看起来该改的文件名"下手；
+2. 测试只覆盖死模块（连 import 链都没测活路径）；
+3. 修复后没有验证 bundle 里的确有修复（同源码重建 hash 不变 =
+   改的是死代码的第一信号）。
+
+**防护**：
+1. 修 bug 前先从**调用点**反向追 import（谁 re-export？谁 import？），
+   确认目标文件在 bundle 里活着——`grep 'renderer:{html' dist/assets/*.js`
+   或同源码重建比 hash 都行；
+2. 安全/渲染类修复的测试必须从**活 import 链**入口（chat-view-store
+   re-export）发起，不从"同名文件"发起；
+3. 删除镜像/死模块而不是继续维护两份（`src/formatMessage.ts` 已删，
+   唯一实现在 `lib/chat-formatters.ts`，测试经 chat-view-store 链路）。
+
 ---
 
 ## 不在本项目 Memory 的（避免污染跨项目决策）
