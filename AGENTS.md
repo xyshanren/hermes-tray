@@ -1,14 +1,13 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-09-19 (晚) — **v0.4.0 shipped on master** (tag `v0.4.0`,
-> commit `7f9ce3f`, Sprint 16 档 D 4 块 UI)。**alpha-41** peer IPC bridge
-> (`src/lib/peer-bridge.ts` A2A v1.0 client, 0 Rust 改) + **alpha-42**
-> v0.4.1 收口: peer 管理 modal (db_config `peer_endpoints` 持久化 +
-> discoverAgent 验证) + 侧栏视图切换 (会话/Bot 群聊/Peer DM, 修复 v0.4.0
-> mount 0 caller 不可达问题) + training tier catalog pinning。
-> **Next**: 用户 8/8 人工 MSI 验证 → v0.4.1 tag; training tier /
-> protected files 后端联动等 agent-cn 侧协议 (见 ROADMAP § v0.4.x)。
+> Updated 2026-11-29 — **v0.4.1 shipped on master** (tag `v0.4.1`) —
+> 8/8 + 追加第 9 项 MSI 人工验证三轮收口（10-22 首轮 → 11-28 重打 →
+> 11-29 复测全过）。alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
+> 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
+> （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
+> **Next**: training tier / protected files 后端联动等 agent-cn 侧
+> 协议 (见 ROADMAP § v0.4.x)；LT-1 通知点击挂长尾。
 
 ---
 
@@ -17,9 +16,9 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.0** on master (tag `v0.4.0`) + alpha-41 bridge + alpha-42 收口 |
-| 上一版本 | v0.2.2（rebrand + zh-CN MSI + CI 清红）；v0.3.0 计划内 alpha-33a/33b/34/35a 全部合入 |
-| 下一版本 | v0.4.1 — 8/8 人工 MSI 验证后打 tag；training tier / protected files 联动等 agent-cn 协议 |
+| 当前版本 | **v0.4.1** on master (tag `v0.4.1`) — MSI 人工验证收口 |
+| 上一版本 | v0.4.0（Sprint 16 档 D 4 块 UI, tag `7f9ce3f`）+ alpha-41 bridge + alpha-42 收口 |
+| 下一版本 | 待规划；training tier / protected files 联动等 agent-cn 协议（ROADMAP § v0.4.x）；LT-1 长尾 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |

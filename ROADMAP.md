@@ -1,4 +1,4 @@
-# Hermes Tray — Roadmap (v0.4.0 shipped → v0.4.1)
+# Hermes Tray — Roadmap (v0.4.1 shipped → next)
 
 > **长尾问题 (2026-10-23 记录)**
 >
@@ -74,8 +74,8 @@ P15 emoji / P14 文案 全过; **P10 碎图复发** — 真根因是 v0.3.0 P1-1
 与首个 P10 修复都落在死模块 `src/formatMessage.ts` (活链路
 chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 `marked.parse` 零 sanitize, 见 AGENTS.md 教训⑤), 活管线修复
-`0f6becc` + 备份恢复自动刷新 `4a61174` 后再次重打 MSI —
-清单正文见
+`0f6becc` + 备份恢复自动刷新 `4a61174` 后再次重打 MSI, 11-29 终验
+全过 (8/8 + 追加第 9 项) → **tag `v0.4.1`**。清单正文见
 [`verification/v0.4.1-msi-checklist.md`](./verification/v0.4.1-msi-checklist.md)
 (8 项 = alpha-36 安全加固 P5/P9-P15 + 追加第 9 项清空会话)。
 

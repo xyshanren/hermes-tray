@@ -6,6 +6,36 @@
 
 ---
 
+## v0.4.1（2026-11-29 — MSI 三轮人工验证收口，tag `v0.4.1`）
+
+alpha-41/42 收口 + 三轮 MSI 人工验证（10-22 首轮 → 11-28 重打 →
+11-29 终验全过）。清单见
+[`verification/v0.4.1-msi-checklist.md`](./verification/v0.4.1-msi-checklist.md)。
+
+- **10-22 首轮验证反馈修复**（`3569329` + `deca296`）— CJK 搜索走
+  LIKE 回退（FTS5 unicode61 不切中文，"音频"搜不到"音频频谱"）；
+  P13 shareLink 后端 round-trip 重写 + P14 humanizeError last-mile；
+  用户试用反馈四项（搜索定位高亮 / 清空会话欢迎卡片 / 导入后侧栏
+  刷新 / 通知点击 → **LT-1 挂长尾**）。
+- **P10 碎图真根因 = 死模块回归（AGENTS.md 教训⑤）** — v0.3.0 P1-10
+  的 DOMPurify 修复与首个 P10 修复（`7e4fcaf`）都落在
+  `src/formatMessage.ts`（只被自己的测试 import，bundle tree-shake
+  掉）；活链路 chat-view-store → `lib/chat-formatters.ts` 自
+  alpha-16/17 拆分起就是裸 `marked.parse` 零 sanitize，仅 CSP 兜底。
+  `0f6becc` 硬化活管线（html token 转义 + DOMPurify 纵深）+ 删死
+  模块 + 17 用例经 chat-view-store 链路测活路径。终验：恶意 HTML
+  原样显示为文本，不弹 alert。
+- **备份恢复自动刷新**（`4a61174`）— 恢复成功后自动刷新侧栏/聊天区
+  （onRestored 回调，0 改 Rust）；"备份后无变动直接恢复无可见变化"
+  = 整库快照覆盖的预期行为。
+- **11-29 修复后 bundle 防回归验证** — dist grep 确认
+  `renderer:{html...}` override 存在于产物。
+
+**Stats**: 596/596 frontend tests；`tsc --noEmit` 0 error；MSI
+第三轮（11-29 08:36）人工验证 8/8 + 第 9 项全过 → tag `v0.4.1`。
+
+---
+
 ## alpha-42（2026-09-19 — v0.4.1 收口：peer 管理 UI + 视图切换接入）
 
 v0.4.1 剩余 4 项收口（**纯前端 + 0 改 Rust**）。完整结论见 [`ROADMAP.md`](./ROADMAP.md) § v0.4.x 状态。
