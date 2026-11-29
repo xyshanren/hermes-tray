@@ -1446,7 +1446,22 @@ function openStatsModal(): void {
 
   // ── T-Q-S11: backup modal wiring ──────────────────────────
   document.getElementById('sidebar-backup-btn')?.addEventListener('click', () => openBackupModal());
-  mountBackupModal();
+  // v0.4.1 — after a restore the DB contents changed wholesale (SQLite
+  // backup-API overwrite), but the sidebar/chat kept showing the stale
+  // pre-restore view until a manual refresh. 11-29 MSI 复测 confirmed a
+  // UI refresh reads the restored data, so refresh immediately and only
+  // advise a restart for the pool reset. Same shape as onSessionsCleared.
+  mountBackupModal({
+    onRestored: () => {
+      currentSessionId = null;
+      currentSession = null;
+      projectPickerStore.setSession(null, null);
+      state.messages = [];
+      chatWelcomeStore.setContext(null);
+      chatStore.setMessages([]);
+      loadSessionList();
+    },
+  });
 
   // ── v0.4.1: peers modal wiring (peer 管理: A2A 端点增删改 + 验证) ──
   document.getElementById('sidebar-peers-btn')?.addEventListener('click', () => peersModalStore.open());

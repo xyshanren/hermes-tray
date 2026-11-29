@@ -9,7 +9,11 @@ import { render } from "preact";
 import { BackupModal } from "./backup-modal";
 import { backupStore } from "./backup-modal-store";
 
-export function mountBackupModal(): void {
+export function mountBackupModal(opts?: {
+  /** v0.4.1 — forwarded to BackupModal; called after a successful
+   *  restore so main.ts can refresh the sidebar/chat without restart. */
+  onRestored?: () => void;
+}): void {
   const root = document.getElementById("backup-modal");
   if (!root) {
     console.warn("[Hermes] #backup-modal mount point missing in index.html");
@@ -24,5 +28,5 @@ export function mountBackupModal(): void {
   syncHidden(backupStore.getOpen());
   backupStore.subscribe(syncHidden);
 
-  render(<BackupModal />, root);
+  render(<BackupModal onRestored={opts?.onRestored} />, root);
 }

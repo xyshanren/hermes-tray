@@ -129,7 +129,15 @@ export function PasswordInput({
 
 // ── Main modal ─────────────────────────────────────────────────────────────
 
-export function BackupModal() {
+interface BackupModalProps {
+  /** v0.4.1 — called after a successful restore so main.ts can refresh
+   *  the session list / chat area without waiting for the user to
+   *  notice the stale UI (11-29 MSI 复测: 恢复后要手动刷新才能看到
+   *  恢复的会话). */
+  onRestored?: () => void;
+}
+
+export function BackupModal({ onRestored }: BackupModalProps) {
   const [open, setOpen] = useState(backupStore.getOpen());
   useEffect(() => backupStore.subscribe(setOpen), []);
   // v0.3-alpha-34: keyboard focus trap (Tab cycling + auto-focus on
@@ -151,7 +159,7 @@ export function BackupModal() {
       </div>
       <div class="modal-body">
         <CreateCard />
-        <RestoreCard />
+        <RestoreCard onRestored={onRestored} />
       </div>
     </div>
   );
@@ -276,7 +284,7 @@ function CreateCard() {
 
 // ── Restore card ───────────────────────────────────────────────────────────
 
-function RestoreCard() {
+function RestoreCard({ onRestored }: { onRestored?: () => void }) {
   const [path, setPath] = useState("");
   const [pw, setPw] = useState("");
   const [pwVisible, setPwVisible] = useState(false);
@@ -321,7 +329,13 @@ function RestoreCard() {
         password: pw,
       });
       if (info.requires_restart) {
-        showToast("恢复成功", "请重启应用以加载新数据", "success");
+        // v0.4.1 — the backend always reports requires_restart (the
+        // pool's connections may cache pre-restore pages), but the
+        // 11-29 MSI re-test showed a UI refresh is enough to read the
+        // restored data (SQLite change-counter invalidates the stale
+        // page cache), so we refresh immediately and only *advise* a
+        // restart for the pool reset.
+        showToast("恢复成功", "界面已刷新；建议重启应用以完全重置", "success");
       } else {
         showToast(
           "恢复成功",
@@ -330,6 +344,7 @@ function RestoreCard() {
         );
       }
       backupStore.setOpen(false);
+      onRestored?.();
     } catch (e) {
       showToast("恢复失败", String(e), "error");
     }
