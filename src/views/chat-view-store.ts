@@ -83,6 +83,14 @@ interface StreamingBubble {
   startedAt: number;
 }
 
+/** v0.4.3 (C): SSE `event: hermes.tool.progress` 工具进度 (agent-cn 默认开)。
+ *  running → 渲染进度 chip; completed → chat-stream 清 null (chip 消失)。 */
+export interface ToolProgress {
+  tool: string;
+  status: "running" | "completed";
+  toolCallId?: string;
+}
+
 interface ChatStoreState {
   messages: ChatMessage[];
   streaming: StreamingBubble | null;
@@ -100,6 +108,8 @@ interface ChatStoreState {
    * normal UI resumes. `null` means no banner.
    */
   fatal: string | null;
+  /** v0.4.3 (C): 当前流式回复中正在运行的工具进度 (null = 无) */
+  toolProgress: ToolProgress | null;
 }
 
 type Listener = (state: ChatStoreState) => void;
@@ -116,6 +126,7 @@ let state: ChatStoreState = {
                      // calls setHasSessions(false) when session_list
                      // returns [].
   fatal: null,
+  toolProgress: null,
 };
 
 const listeners = new Set<Listener>();
@@ -165,7 +176,11 @@ export const chatStore = {
    * chunks are appended via `appendStreamChunk`.
    */
   openStream(): void {
-    state = { ...state, streaming: { content: "", startedAt: Date.now() } };
+    state = {
+      ...state,
+      streaming: { content: "", startedAt: Date.now() },
+      toolProgress: null,
+    };
     notify();
   },
 
@@ -203,6 +218,7 @@ export const chatStore = {
       messages: [...state.messages, finished],
       streaming: null,
       isLoading: false,
+      toolProgress: null,
     };
     notify();
   },
@@ -214,7 +230,22 @@ export const chatStore = {
    */
   abortStream(): void {
     if (!state.streaming) return;
-    state = { ...state, streaming: null, isLoading: false };
+    state = { ...state, streaming: null, isLoading: false, toolProgress: null };
+    notify();
+  },
+
+  /** v0.4.3 (C): 更新工具进度。同值不 notify (防 SSE 重复帧打抖)。 */
+  setToolProgress(p: ToolProgress | null): void {
+    const cur = state.toolProgress;
+    const same =
+      cur === p ||
+      (cur !== null &&
+        p !== null &&
+        cur.tool === p.tool &&
+        cur.status === p.status &&
+        cur.toolCallId === p.toolCallId);
+    if (same) return;
+    state = { ...state, toolProgress: p };
     notify();
   },
 
@@ -246,6 +277,7 @@ export const chatStore = {
       connectionStatus: "online",
       hasSessions: true,
       fatal: null,
+      toolProgress: null,
     };
     nextId = 1;
     notify();
@@ -322,6 +354,7 @@ export const chatStore = {
       connectionStatus: "online",
       hasSessions: true,
       fatal: null,
+      toolProgress: null,
     };
     nextId = 1;
     listeners.clear();

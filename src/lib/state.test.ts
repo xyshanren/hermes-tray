@@ -97,8 +97,8 @@ describe("state", () => {
     it("falls back to the dev default on invoke failure", async () => {
       mockInvoke.mockRejectedValueOnce(new Error("IPC down"));
       const url = await resolveGatewayUrl();
-      expect(url).toBe("http://172.31.98.230:8642");
-      expect(getGatewayUrl()).toBe("http://172.31.98.230:8642");
+      expect(url).toBe("http://127.0.0.1:8642");
+      expect(getGatewayUrl()).toBe("http://127.0.0.1:8642");
     });
   });
 });

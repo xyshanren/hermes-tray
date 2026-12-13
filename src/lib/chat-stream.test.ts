@@ -93,4 +93,27 @@ describe("chat-stream P1-7 error classification", () => {
     expect(deps.setConnectionStatus).not.toHaveBeenCalled();
     expect(chatStore.get().error).toBe("发送失败: persona compose failed");
   });
+
+  it("parses hermes.tool.progress frames into the tool progress chip (v0.4.3 C)", () => {
+    chatStore.openStream();
+    handleStreamChunk(
+      'event: hermes.tool.progress\ndata: {"tool":"terminal","toolCallId":"t1","status":"running"}',
+    );
+    expect(chatStore.get().toolProgress).toMatchObject({
+      tool: "terminal",
+      status: "running",
+      toolCallId: "t1",
+    });
+    // 无 event 行的普通 text delta 仍走原路径 (回归护栏)
+    handleStreamChunk('data: {"choices":[{"delta":{"content":"ok"}}]}');
+    expect(chatStore.get().streaming?.content).toBe("ok");
+    // completed → 清 chip
+    handleStreamChunk(
+      'event: hermes.tool.progress\ndata: {"tool":"terminal","toolCallId":"t1","status":"completed"}',
+    );
+    expect(chatStore.get().toolProgress).toBeNull();
+    // 缺字段的畸形帧 → 忽略 (0 抛错)
+    handleStreamChunk('event: hermes.tool.progress\ndata: {"status":"running"}');
+    expect(chatStore.get().toolProgress).toBeNull();
+  });
 });

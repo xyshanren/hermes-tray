@@ -6,6 +6,32 @@
 
 ---
 
+## v0.4.3（2026-12-13 — v0.4.1 之后小步收口，tag `v0.4.3`）
+
+v0.4.1 发布后，11-29 跨项目盘点起累计 6 件小步代码改动（纯前端，0 改
+Rust），v0.4.2+v0.4.3 两批一次 tag。**背景**：11-29 与 hermes-agent-cn
+协议面对齐，确认 A2A 插件已在 K-72 恢复、S12 usage 透传落地、
+approval.request 面存在。
+
+- **training tier catalog 同步**（v0.4.2）— `dataTrainingTier.ts` 补 17 个
+  tier-0 provider 前缀并对齐 `v0.23.1+cn.1` 源（26 键，Kimi 实际 id =
+  moonshot）；pinning 测试同步源注记更新。
+- **peer 错误注记（A，K-72 勘误）**— `peerBridgeErrorText()` 文案从早前
+  "A2A 已退役"改为"面已随 K-72 恢复，若仍失败核对对端 ≥ `1a8059f444`"，
+  按 server 侧/tray 输入类 kind 分流（教训②）。
+- **state.ts fallback**（v0.4.2）— 硬编码 WSL NAT IP `172.31.98.230` →
+  `127.0.0.1:8642`（Mimosa 标记项；dev key 维持）。
+- **tool.progress chip（C）**— `chat-stream.ts` 解析 SSE
+  `event: hermes.tool.progress`（running→chip / completed→清），
+  StreamingBubble 显示 `⚙️ 正在运行 {tool}…`。
+- **capabilities 启动探测（E）**— `/health` version + `/v1/capabilities`
+  auth/features best-effort 缓存，settings 连接组展示。
+- **B 真联通 smoke** — 服务器侧已验证（A2A adapter 9900 card 200 协议
+  兼容）；app 侧待手动（保持 WSL 存活防 vmIdleTimeout ~60s 空闲关机）。
+- **记录（非修复）** — `TrainingTierWarning` 全仓无挂载点（教训⑤：catalog
+  同步只落 helper 层，UI 不可达）→ v0.4.4 挂载点待裁定；`ProtectedFiles
+  Approval` 为 v0.5 预埋。
+
 ## v0.4.1（2026-11-29 — MSI 三轮人工验证收口，tag `v0.4.1`）
 
 alpha-41/42 收口 + 三轮 MSI 人工验证（10-22 首轮 → 11-28 重打 →

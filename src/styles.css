@@ -4179,6 +4179,20 @@ html, body {
   flex: 0 0 auto;
 }
 
+/* v0.4.3 (C) — SSE hermes.tool.progress 工具进度 chip (流式气泡内) */
+.tool-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 /* v0.4.1 — search-result jump highlight (scrollToMessage in main.ts) */
 .message-flash {
   animation: message-flash 2.4s ease-out;

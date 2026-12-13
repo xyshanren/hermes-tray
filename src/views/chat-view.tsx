@@ -26,7 +26,7 @@ import {
   type ChatMessageBar,
   type PendingAttachment,
 } from "./chat-view-store";
-import type { ChatStoreState } from "./chat-view-store";
+import type { ChatStoreState, ToolProgress } from "./chat-view-store";
 
 interface WelcomeContext {
   /** Override the headline emoji + text (default: "👋 欢迎使用 Hermes Chat"). */
@@ -320,7 +320,13 @@ function AssistantBubble({ msg }: { msg: ChatMessage }) {
   );
 }
 
-function StreamingBubble({ content }: { content: string }) {
+function StreamingBubble({
+  content,
+  toolProgress,
+}: {
+  content: string;
+  toolProgress: ToolProgress | null;
+}) {
   // We render the streaming bubble with the same shape as a finalised
   // assistant bubble so the user's eye doesn't jump when the stream
   // finalises. The "is-streaming" class is purely cosmetic (CSS can
@@ -332,6 +338,11 @@ function StreamingBubble({ content }: { content: string }) {
         class="message-content"
         dangerouslySetInnerHTML={{ __html: formatMessage(content) }}
       />
+      {toolProgress?.status === "running" ? (
+        <div class="tool-progress-chip" data-testid="tool-progress-chip" role="status" aria-live="polite">
+          ⚙️ 正在运行 {toolProgress.tool}…
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -576,7 +587,12 @@ export function ChatView({
           <AssistantBubble key={messageKey(m)} msg={m} />
         ),
       )}
-      {state.streaming ? <StreamingBubble content={state.streaming.content} /> : null}
+      {state.streaming ? (
+        <StreamingBubble
+          content={state.streaming.content}
+          toolProgress={state.toolProgress}
+        />
+      ) : null}
       {state.error && !showErrorBlock ? <ErrorBubble message={state.error} /> : null}
       {showErrorBlock ? (
         <ErrorBlock

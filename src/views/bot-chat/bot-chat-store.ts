@@ -38,6 +38,7 @@
 
 import type { PendingAttachment } from "../chat-view-store";
 import type { PeerBridgeLike } from "../../lib/peer-bridge";
+import { peerBridgeErrorText } from "../../lib/peer-bridge";
 
 export interface BotPeer {
   /** 跟 ~/.hermes/peers/<peer_name>/ 1:1 配对 */
@@ -292,7 +293,7 @@ export const botChatStore = {
       return true;
     } catch (e) {
       this.abortBotStream();
-      this.setError(e instanceof Error ? e.message : String(e));
+      this.setError(peerBridgeErrorText(e));
       return true;
     }
   },

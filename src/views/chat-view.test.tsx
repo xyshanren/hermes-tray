@@ -74,6 +74,28 @@ describe("chatStore", () => {
     expect(chatStore.get().streaming).toBeNull();
   });
 
+  it("setToolProgress sets/clears the chip, same-value skips notify (v0.4.3 C)", () => {
+    let notified = 0;
+    const unsub = chatStore.subscribe(() => {
+      notified += 1;
+    });
+    chatStore.openStream();
+    chatStore.setToolProgress({ tool: "terminal", status: "running", toolCallId: "t1" });
+    const first = chatStore.get().toolProgress;
+    expect(first).toMatchObject({ tool: "terminal", status: "running" });
+    // 同值重复帧 → 不 notify
+    notified = 0;
+    chatStore.setToolProgress({ tool: "terminal", status: "running", toolCallId: "t1" });
+    expect(notified).toBe(0);
+    chatStore.setToolProgress(null);
+    expect(chatStore.get().toolProgress).toBeNull();
+    // openStream 重置 chip
+    chatStore.setToolProgress({ tool: "shell", status: "running" });
+    chatStore.openStream();
+    expect(chatStore.get().toolProgress).toBeNull();
+    unsub();
+  });
+
   it("finaliseStream promotes the streaming bubble to a message with the bar attached", () => {
     chatStore.openStream();
     chatStore.appendStreamChunk("streaming reply");
@@ -188,6 +210,27 @@ describe("<ChatView /> (render shell)", () => {
     expect(welcome).not.toBeNull();
     expect(welcome!.textContent).toContain("欢迎使用 Hermes Chat");
     expect(welcome!.textContent).toContain("在下方输入消息开始对话");
+  });
+
+  it("renders the tool progress chip while a tool is running (v0.4.3 C)", async () => {
+    chatStore.openStream();
+    chatStore.setToolProgress({ tool: "terminal", status: "running", toolCallId: "t1" });
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    // mount 包在 act 内 — 让 useeffect 订阅注册后再做后续 store 变更
+    await act(async () => {
+      render(<ChatView />, host);
+    });
+    const chip = host.querySelector('[data-testid="tool-progress-chip"]');
+    expect(chip).not.toBeNull();
+    expect(chip!.textContent).toContain("正在运行 terminal");
+    // completed → chip 消失 (store notify 后需 act flush)
+    await act(async () => {
+      chatStore.setToolProgress(null);
+    });
+    // store 先归零, 再断言 DOM (区分 store 未清 vs re-render 未发生)
+    expect(chatStore.get().toolProgress).toBeNull();
+    expect(host.querySelector('[data-testid="tool-progress-chip"]')).toBeNull();
   });
 
   it("renders a user bubble with attachments after appendMessage", () => {

@@ -15,7 +15,11 @@ import { invoke } from "@tauri-apps/api/core";
 import type { GatewayInfo } from "../types";
 
 const DEFAULT_API_KEY = "hermes-local-dev-key";
-const FALLBACK_GATEWAY_URL = "http://172.31.98.230:8642";
+// v0.4.2 — fallback 从硬编码 WSL NAT IP (172.31.98.230, 单机一次性的地址,
+// 重启即失效且别的机器上无意义) 改为 localhost 默认端口 (Mimosa 扫描标记项;
+// 上方 DEFAULT_API_KEY 为 dev 默认值, 与 Rust 侧默认 1:1 配对, 处置另行裁定,
+// 本项不动)。
+const FALLBACK_GATEWAY_URL = "http://127.0.0.1:8642";
 
 let gatewayUrl = "";
 let apiKey = DEFAULT_API_KEY;

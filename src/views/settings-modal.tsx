@@ -28,6 +28,7 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import { invoke } from "@tauri-apps/api/core";
+import { getGatewayCapabilities } from "../lib/gateway-capabilities";
 import { Eye, EyeOff } from "lucide-preact";
 import {
   setTheme,
@@ -503,6 +504,8 @@ function ConnectionGroup({
   onTest: () => void;
 }) {
   const [keyVisible, setKeyVisible] = useState(false);
+  // v0.4.3 (E): boot 时探测的网关能力 (modal 打开时读缓存, 无异步)
+  const caps = getGatewayCapabilities();
 
   return (
     <section class="settings-group" aria-labelledby="settings-connection-title">
@@ -624,6 +627,17 @@ function ConnectionGroup({
           </button>
         </div>
       </div>
+
+      {caps ? (
+        <div class="settings-url-preview" data-testid="settings-gateway-caps">
+          <span class="form-hint">网关能力（启动探测）</span>
+          <code>
+            {caps.version ? `v${caps.version}` : "版本未知"} · 鉴权
+            {caps.authRequired ? "必需" : "免"} · {Object.keys(caps.features).length} 项
+            feature
+          </code>
+        </div>
+      ) : null}
 
       <div class="settings-test-row">
         <button

@@ -16,6 +16,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { resolveGatewayUrl, setApiKey, applyPortOverride } from "./state";
+import { probeGatewayCapabilities } from "./gateway-capabilities";
 
 /**
  * Resolve the gateway URL + apply the saved API key + port override.
@@ -42,6 +43,11 @@ export async function applyBootConfig(): Promise<string> {
     // periodic health check will surface connectivity issues.
     console.warn("[Boot] hermes_get_config not loaded:", e);
   }
+  // v0.4.3 (E): best-effort capabilities probe — /health version +
+  // /v1/capabilities auth/features. Never throws; settings reads the cache.
+  void probeGatewayCapabilities().then((caps) => {
+    if (caps) console.log("[Hermes] Gateway capabilities:", caps.version, caps.authRequired);
+  });
   return resolvedUrl;
 }
 

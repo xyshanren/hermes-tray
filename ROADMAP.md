@@ -1,4 +1,4 @@
-# Hermes Tray — Roadmap (v0.4.1 shipped → next)
+# Hermes Tray — Roadmap (v0.4.3 shipped → v0.4.4 / v0.5 规划中)
 
 > **长尾问题 (2026-10-23 记录)**
 >
@@ -16,7 +16,8 @@
 > (`src/lib/peer-bridge.ts`, A2A v1.0 JSON-RPC client, 对照 WSL
 > `~/hermes-agent-cn/plugins/platforms/a2a/tools.py` 客户端路径 1:1,
 > transport 复用 `hermes_proxy_get/post`, 0 Rust 改)。
-> **Next**: v0.4.1 收尾 (peer 管理 UI + 后端联动 + MSI 验证)。
+> **Next**: v0.4.2 patch（plan-only，待开工 — catalog 漂移同步 + peer A2A
+> 退役注记 + state.ts WSL IP，见 § v0.4.2 规划）。
 > 下方 v0.3.0 章节 (P3 modal-by-modal / audit) 为历史计划记录 —
 > alpha-33a/33b (P1 修复) 已完成, 其余 P2-P4 未实施, 归入后续版本评估。
 
@@ -86,6 +87,70 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 | hermes-agent-cn **K-5** SSE event schema (`/learn` / `/journey`, 5 event) | 仍未落地 — alpha-34+ 规划时约定"跟 hermes-cn 端 K-5 PR 一起 review", 单方面实施会撞名/错配 | 等 schema 定稿后接 `chat-stream.ts` 现有 `routing_decision` 同 pattern listener |
 | hermes-agent-cn **K-6** workspace/output policy (artifact SSE schema + WSL→Windows 路径映射) | 仍未落地 — alpha-33a 输出文件路径问题的前置 | 等 artifact event 定稿后做消息下文件列表 + 打开目录入口 |
 | assistant 👍/👎 反馈按钮 | 2026-08-03 grep 确认 agent-cn 无 feedback pipeline, **不做** | 无 |
+
+---
+
+## v0.4.2 规划（2026-11-29 跨项目盘点；三件已实施，待 tag）
+
+> 触发：v0.4.1 发布当天对 hermes-agent-cn（两侧同步在 `af4ea2cc94`，
+> v0.23.1+cn.1）做协议面盘点，发现 2 个新问题 + 1 个可关闭挂账。
+> 第一轮 plan-only 收口后用户令开工三件代码改动，**当日已全部落地**
+> （见下方候选项表状态列），全量测试过；**tag / MSI 重打待用户令**。
+
+### 盘点结论
+
+| # | 发现 | 依据 | 对 tray 的影响 |
+|---|---|---|---|
+| 1 | **A2A peer 面已退役** 🔴 | `plugins/platforms/a2a/` 整目录在 10-21 v0.22 减法 `9ad817e7a6` 中删除（adapter/protocol/security/tools 全裁）；`agent/peer.py` 5 个 peer_* 工具 fail-fast "A2A plugin 不在 CN 分支" | **alpha-41 peer-bridge（A2A v1.0 JSON-RPC）目标服务面没了**。peer DM / Bot Chat 真联通路径 discovery 必失败，仅剩 mock fallback（不炸，但隐性失效）。幸存 `gateway/session_a2a.py` 只是 session 存储侧转发记账，非服务面 |
+| 2 | **training tier catalog 漂移** 🟡 | v0.22 bump `a43a3da90e` 给 `_DEFAULT_TIER_CATALOG` 补 17 个 tier-0 provider 前缀（moonshot/zhipu/zai-org/alibaba/dashscope/volcengine/doubao/tencent/hunyuan/bytedance/seed/baidu/ernie/xiaomi/stepfun/siliconflow/inclusionai），10-20 核对注记明确 "Kimi 的 provider id 是 moonshot 不是 kimi" | tray `dataTrainingTier.ts` pin v0.21.0+cn.2（9 键）→ `getProviderTier("moonshot")` 误判 tier 1 → **Kimi 走 gateway 时错误弹训练警告**。用户可见 drift |
+| 3 | **gateway WSL crash loop 已修** ✅ | agent-cn 11-29 `60b2e2c890`（v0.23.1 bump 残留 relay 硬 import，restart counter 32+ 端口从未监听）+ `36f99baa39`（CAND-085 门检双 asyncio.run 跨循环关 httpx） | tray 记忆里挂的 "crash loop 由用户自查" 项**关闭**，tray 无辜结论不变 |
+| 4 | K-5 / K-6 维持 blocked | 11-29 grep 复核 gateway 面 learn/journey/artifact SSE 事件 0 命中 | 无变化 |
+| 5 | `approval_transport.py` 不是解锁项 | 上游 9-02 就有的 plugin transport 契约（ApprovalRequest/Decision：request_id/digest/choice），platform 面非 gateway SSE 面 | protected files approval 维持 blocked；其 request_id/digest/choice 语义可作将来协议设计 reference |
+
+### v0.4.2 候选项（纯前端，0 改 Rust，~0.5-1d）— 三件已实施 ✅
+
+| # | 项 | 内容 | 状态 |
+|---|---|---|---|
+| 1 | training tier catalog 同步 | 补 17 个 tier-0 keys（moonshot/zhipu/dashscope/volcengine/doubao/…）+ 更新 `dataTrainingTier.test.ts` pin 注明同步源 `v0.23.1+cn.1`；两侧 catalog 26 键程序化比对全等 | ✅ 已实施 |
+| 2 | peer DM / Bot Chat 降级注记 | `peer-bridge.ts` 新增 `peerBridgeErrorText()` — server 侧 kind（network/auth/rate-limited/http/rpc/invalid-response）错误文案附加 A2A 退役注记，tray 侧输入类（invalid-url/invalid-request）不附加；peer-dm / bot-chat / peers-modal 三处消费点切换；peer-bridge 测试 +4 用例 | ✅ 已实施 |
+| 3 | state.ts 处置 | `FALLBACK_GATEWAY_URL` 硬编码 WSL IP `172.31.98.230` → `127.0.0.1:8642`（Mimosa 标记项；`DEFAULT_API_KEY` 为 dev 默认值与 Rust 侧默认 1:1 配对，**处置另行裁定，本项不动**） | ✅ 已实施 |
+
+### 决策点（用户裁定 / 跨项目对齐）
+
+- **Peer 协议方向 — 方案 A 已由 agent-cn 侧落地** ✅（2026-11-29，K-72
+  `1a8059f444`）：`plugins/platforms/a2a/` 已从 `9ad817e7a6^` 逐字节恢复
+  （8 插件 + 5 测试），`cn-divergences.md` 加**豁免注记**，`tests/plugins/
+  test_a2a_cn_guardrail.py` 防下次 bump 再裁。adapter 服务面
+  `/.well-known/agent-card.json`（legacy `agent.json` 亦应答）+ SendMessage
+  JSON-RPC，跟 tray `fetchCard` 三级路径 1:1 兼容（**0 改**）；默认端口
+  **9900**，无 bearer token 时 localhost-only bind。tray 侧剩：注记文案
+  更新（v0.4.2 写的"已退役"过时）+ 真联通 smoke test。
+- **检查节奏 — 已拍板** ✅（用户 2026-11-29 确认）：**三周一次跨项目协议面
+  检查**，跟 agent-cn "三周一次上游检查"（`28f11e8014`）对齐，user 发起。
+  首次基准 = 11-29 对齐记录 `hermes-agent-cn/docs/tray-protocol-alignment.md`；
+  **下次 ≈ 2026-12-20**。
+- **v0.5 主菜候选（11-30 更新）** — K-5/K-6 仍 blocked（/learn /journey UI、
+  artifact 文件列表 + 打开目录维持等待）；**protected files approval 已解锁为
+  v0.5 候选**（见 § v0.4.3 / v0.5 候选）。
+
+---
+
+## v0.4.3 / v0.5 候选（2026-11-30 对齐后新事实）
+
+> 来源：agent-cn 11-29 对齐记录 `docs/tray-protocol-alignment.md` +
+> 对齐批次 `4aff6af8f2`（S12 usage 透传 / relay 残留清理 / K-72 恢复）。
+> 两条 tray 侧收口项 + 两条可选增强 + 一条 v0.5 主菜。
+
+| # | 项 | 依据 | 状态 |
+|---|---|---|---|
+| A | peer 退役注记更新 | v0.4.2 注记写 "A2A 已退役" 已被 K-72 推翻 → 改版本门文案（"面已恢复，仍失败核对对端 ≥ `1a8059f444`"）+ 测试断言同步 | ✅ 已实施（11-30） |
+| B | 真联通 smoke test | **服务器侧 ✅（12-03 复验）**：A2A env 已启用（`~/.hermes/.env` 四行，9900 监听、card 200、bearer/JSONRPC v1.0/streaming）；hermes-web i18n 构建崩溃已修（NRestarts=0）；早前"重启循环"实为 **WSL VM ~60s 空闲关机**（非 env/gateway 问题）。**app 侧 = user 手动**：peer URL `http://<wsl-ip>:9900`（必须 WSL IP 形式，card 回显 Host 头）+ `.env` 的 `A2A_BEARER_TOKEN` → peers 验证连接 → peer DM 真发送；routing_decision 真 turn → stats | ⚠️ 服务器侧 ✅ / app 侧 user 手动进行中 |
+| C | tool.progress 工具进度条 | `chat-stream.ts` 解析 `event: hermes.tool.progress`（running→chip / completed→清）+ `chatStore.toolProgress` + StreamingBubble `⚙️ 正在运行 {tool}…` chip（`.tool-progress-chip` CSS） | ✅ 已实施（11-30） |
+| D | **protected files approval 真闭环** | SSE `event: approval.request` + resolve `POST /v1/runs/{completion_id}/approval`（#51871）真存在；`ProtectedFilesApproval` 组件 + matcher 已就绪（**当前未挂载，v0.5 预埋**）；接前先核 payload 形状 + 回执 choice 语义（对齐 `approval_transport.py` ApprovalDecision） | v0.5 主菜（待开工） |
+| E | `/v1/capabilities` 启动探测 | `gateway-capabilities.ts`（/health version + /v1/capabilities auth/features，best-effort 缓存）+ boot 接线 + settings 连接组展示 | ✅ 已实施（11-30） |
+| F | **training tier warning 接线（新发现，教训⑤）** | `dataTrainingTier` + `TrainingTierWarning` 全仓**无挂载点**（仅测试 import）→ v0.4.2 catalog 同步只落在 helper 层、UI 不可达；bundle grep "训练" 0 命中。需要决定挂载点（模型选择器选中时 / 发送前检查）后接 UI | v0.4.4 候选（待设计决定） |
+
+**待用户令**：v0.4.2 + v0.4.3 小步（A/C/E 已实施）commit + tag + MSI；B 的 app 侧 smoke 手动；F 挂载点决定。
 
 ---
 

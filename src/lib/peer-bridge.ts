@@ -171,6 +171,35 @@ function httpError(status: number, peerLabel: string): PeerBridgeError {
   return new PeerBridgeError("http", `调用 '${peerLabel}' 失败 — HTTP ${status}。`, status);
 }
 
+/** v0.4.2 注记 → v0.4.3 勘误 (K-72 恢复): 面向 UI 的错误文案 (跟教训 ②
+ *  "UI 按 kind 决定" 1:1 配对)。
+ *
+ *  v0.4.2 曾注记 "A2A 已退役 (v0.22 减法 2026-10-21)"; agent-cn K-72
+ *  (`1a8059f444`, 2026-11-29) 已从 `9ad817e7a6^` 逐字节恢复插件并加防再裁
+ *  护栏, 面已复活 — 注记改为版本门提示。请求已发向 server 侧的 kind
+ *  (network / auth / rate-limited / http / rpc / invalid-response) 附加
+ *  该注记; tray 侧输入类 (invalid-url / invalid-request) 不附加 — 那是
+ *  配置问题不是面问题。
+ */
+const PEER_BRIDGE_SURFACE_HINT =
+  "注: A2A 服务面已于 2026-11-29 随 hermes-agent-cn K-72 恢复；若仍失败请核对对端版本 ≥ 1a8059f444 且 plugins/platforms/a2a/ 在 path。";
+
+const SURFACE_KINDS: ReadonlySet<PeerBridgeErrorKind> = new Set([
+  "network",
+  "auth",
+  "rate-limited",
+  "http",
+  "rpc",
+  "invalid-response",
+]);
+
+export function peerBridgeErrorText(e: unknown): string {
+  if (e instanceof PeerBridgeError && SURFACE_KINDS.has(e.kind)) {
+    return `${e.message} ${PEER_BRIDGE_SURFACE_HINT}`;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
+
 function selectJsonrpcInterface(card: Record<string, unknown>):
   | { url?: unknown; tenant?: unknown; protocolVersion?: unknown }
   | null {

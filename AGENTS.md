@@ -1,13 +1,18 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-11-29 — **v0.4.1 shipped on master** (tag `v0.4.1`) —
-> 8/8 + 追加第 9 项 MSI 人工验证三轮收口（10-22 首轮 → 11-28 重打 →
-> 11-29 复测全过）。alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
+> Updated 2026-12-13 — **v0.4.3 shipped on master** (tag `v0.4.3`) —
+> v0.4.1 三轮 MSI 收口后，11-29 跨项目盘点累计 6 件小步一次 tag
+> （v0.4.2+v0.4.3：catalog 26 键同步 / peer 注记 K-72 勘误 / state.ts
+> fallback / tool.progress chip / capabilities 探测；纯前端 0 改 Rust）。
+> alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
 > 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
 > （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
-> **Next**: training tier / protected files 后端联动等 agent-cn 侧
-> 协议 (见 ROADMAP § v0.4.x)；LT-1 通知点击挂长尾。
+> **Next**: v0.4.4/v0.5 候选 — B app 侧 smoke 收口（手动，peer URL 用 WSL
+> IP 形式 `http://<wsl-ip>:9900` + `.env` 的 `A2A_BEARER_TOKEN`）；F training
+> tier warning 挂载点待设计裁定（教训⑤：现 catalog 同步只落 helper 层）；
+> v0.5 主菜 = **protected files approval 真闭环**（SSE approval.request +
+> `POST /v1/runs/{id}/approval` 面已就绪）；下次三周跨项目检查 ≈ 12-20。
 
 ---
 
@@ -16,15 +21,34 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.1** on master (tag `v0.4.1`) — MSI 人工验证收口 |
-| 上一版本 | v0.4.0（Sprint 16 档 D 4 块 UI, tag `7f9ce3f`）+ alpha-41 bridge + alpha-42 收口 |
-| 下一版本 | 待规划；training tier / protected files 联动等 agent-cn 协议（ROADMAP § v0.4.x）；LT-1 长尾 |
+| 当前版本 | **v0.4.3** on master (tag `v0.4.3`) — 6 件小步一次 tag |
+| 上一版本 | v0.4.1（MSI 三轮人工验证收口）+ alpha-41/42 + v0.4.2 小步 |
+| 下一版本 | v0.4.4/v0.5 候选：B app 侧 smoke 收口；F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |
 | 测试 | 50 个 .test.ts/.tsx 文件，597 tests passing (vitest + happy-dom)；Rust 174 (lib 143 + integration 31) |
 | 设计稿位置 | `D:\work\workspace\MiniMax\projects\hermes-tray-notes\`（20 张 SVG + 验收报告 + UI 设计要求） |
-| 路线图 | [`ROADMAP.md`](./ROADMAP.md) — § v0.4.x 状态（含 K-5/K-6 外部依赖 + 收口结论） |
+| 路线图 | [`ROADMAP.md`](./ROADMAP.md) — § v0.4.2 规划（2026-11-29 盘点：A2A 退役 / catalog 漂移 / crash loop 关闭）+ § v0.4.x 状态（K-5/K-6 外部依赖） |
+
+---
+
+## 跨项目依赖状态（2026-11-30 更新；基准 = 11-29 对齐记录 + K-72）
+
+> **动 peer-bridge / dataTrainingTier / 连 gateway 前必读。** 两侧
+> repo（Windows `D:\work\workspace\Qoder\hermes-agent-cn` 与 WSL
+> `~/hermes-agent-cn`）已过 `af4ea2cc94`；对齐记录 =
+> `hermes-agent-cn/docs/tray-protocol-alignment.md`（首次基准 11-29）。
+
+| # | 事实 | 动 tray 代码前的影响 |
+|---|---|---|
+| 1 | **A2A 插件已恢复（K-72，2026-11-29）** — `1a8059f444` 从 `9ad817e7a6^` 逐字节恢复 8 插件 + 5 测试；`cn-divergences.md` 豁免注记 + `test_a2a_cn_guardrail.py` 防再裁护栏；WSL 实测（12-03）`0.0.0.0:9900` card 200、`security:[{"bearer":[]}]`、`supportedInterfaces` JSONRPC v1.0、streaming=true | **peer-bridge 目标面复活**：tray `fetchCard` 路径与服务面 1:1（**0 改**）；peer URL 必须配 **WSL IP 形式**（`http://<wsl-ip>:9900`）—— card 会回显 Host 头作 interface url，配 `127.0.0.1` 会指向 Windows 本地。adapter 默认端口 **9900**；无 token 时 localhost-only bind。**A2A env（A2A_PORT/A2A_HOST/A2A_BEARER_TOKEN/A2A_ALLOW_ALL_USERS）已启用**（12-03，smoke 窗口）；早前"env 触发重启循环"是误判——真因 = hermes-web 构建崩溃（已修，NRestarts=0）+ **WSL VM vmIdleTimeout ~60s 空闲关机**（命令间隙 uptime 归零，产生伪循环观感；用户测试时保持 VM 存活，不加 vmIdleTimeout） |
+| 2 | **training tier catalog** — 26 键已与 tray 同步（v0.4.2 落地）；agent-cn 侧 11-29 复核确认 26 键无漂移 | 已闭合（v0.4.2 第 1 项） |
+| 3 | **gateway WSL crash loop 已修**（agent-cn 11-29 `60b2e2c890` relay 硬 import + `36f99baa39` 门检 httpx）+ 对齐批次清了 relay 残留启动噪音（`4aff6af8f2`） | tray 侧挂账关闭；连 gateway 失败排查时先确认 agent-cn ≥ 该修复版本 |
+| 4 | **S12 usage 透传已落地**（`4aff6af8f2`）：`s12_usage_extras()` 把 `routing_decision` + `elapsed_ms` 盖到 OpenAI `usage` 块（`_chat_usage_payload` 透传） | tray stats modal 的 `usage.routing_decision` 此前恒空的问题**在 agent-cn 侧已修**；tray 读取路径已是 `usage.routing_decision`，大概率 0 改，待真 turn smoke 验证 |
+| 5 | **approval 面存在**：SSE `event: approval.request`（`api_server_openai_routes.py:802-809/1187`，run status `waiting_for_approval`）+ resolve 端点 `POST /v1/runs/{completion_id}/approval` | **protected files approval 解锁候选（v0.5）**：tray 现可消费 approval.request → 走 alpha-40 审批弹窗 → POST 回执。回执 choice 语义（once/session/always/deny）与 `approval_transport.py` 的 ApprovalDecision 契约可对齐，接之前先核实 payload 形状 |
+| 6 | K-5 / K-6 维持 blocked（11-29 对齐记录复核：/learn /journey SSE 路由 0、artifact 0 命中） | /learn /journey UI、artifact 文件列表继续等协议 |
+| 7 | agent-cn 上游检查节奏：三周一次、user 发起（`28f11e8014`） | **tray 侧已拍板对齐**：三周一次跨项目协议面检查，首次基准 = 11-29 对齐记录；**下次 ≈ 2026-12-20** |
 
 ---
 

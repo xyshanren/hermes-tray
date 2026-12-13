@@ -159,12 +159,28 @@ export function getLastStreamModel(): string | null {
 export function handleStreamChunk(payload: string): void {
   streamHasStarted = true;
   const lines = payload.split("\n");
+  // v0.4.3 (C): SSE `event:` 名作用于下一条 data: 行 (SSE spec)。agent-cn
+  // 的 hermes.tool.progress / hermes.status / approval.request 都走此形态;
+  // 无 event 行的 data: (普通 message 帧) 走原 text delta 路径不变。
+  let eventName: string | null = null;
   for (const line of lines) {
+    if (line.startsWith("event: ")) {
+      eventName = line.slice(7).trim();
+      continue;
+    }
     if (!line.startsWith("data: ")) continue;
     const data = line.slice(6);
     if (data === "[DONE]") continue;
     try {
       const json = JSON.parse(data);
+      // v0.4.3 (C): 工具进度帧 → chatStore chip (completed = 清 chip)。
+      // 对齐记录 11-29: `tool_progress_events` 默认开, running/completed 两态。
+      if (eventName === "hermes.tool.progress") {
+        const tp = parseToolProgress(json);
+        if (tp) chatStore.setToolProgress(tp.status === "running" ? tp : null);
+        eventName = null;
+        continue;
+      }
       // v0.3: capture the actual model the gateway used for this
       // response (first chunk carries it in OpenAI-compatible streams).
       if (typeof json.model === "string" && json.model) {
@@ -197,7 +213,26 @@ export function handleStreamChunk(payload: string): void {
     } catch {
       /* skip invalid JSON */
     }
+    // SSE spec: 每个 data: dispatch 消费一次 event 字段。
+    eventName = null;
   }
+}
+
+/** v0.4.3 (C): 解析 `event: hermes.tool.progress` 的 data payload。
+ *  形状 = `{tool, toolCallId, status: running|completed}` (对齐记录 11-29);
+ *  字段缺失/类型不对 → null (chipless, 0 抛错)。 */
+function parseToolProgress(
+  json: unknown,
+): { tool: string; status: "running" | "completed"; toolCallId?: string } | null {
+  if (typeof json !== "object" || json === null) return null;
+  const obj = json as Record<string, unknown>;
+  if (typeof obj.tool !== "string" || !obj.tool) return null;
+  if (obj.status !== "running" && obj.status !== "completed") return null;
+  return {
+    tool: obj.tool,
+    status: obj.status,
+    ...(typeof obj.toolCallId === "string" ? { toolCallId: obj.toolCallId } : {}),
+  };
 }
 
 // ── Stream done (finalise) ────────────────────────────────────────────────

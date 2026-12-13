@@ -24,6 +24,7 @@
 
 import type { PendingAttachment } from "../chat-view-store";
 import type { PeerBridgeLike } from "../../lib/peer-bridge";
+import { peerBridgeErrorText } from "../../lib/peer-bridge";
 
 export interface PeerDMState {
   peer: {
@@ -203,7 +204,7 @@ export const peerDMStore = {
       return true;
     } catch (e) {
       this.abortPeerStream();
-      this.setError(e instanceof Error ? e.message : String(e));
+      this.setError(peerBridgeErrorText(e));
       return true;
     }
   },

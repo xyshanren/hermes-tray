@@ -16,6 +16,7 @@ import {
   discoverAgent,
   sendPeerMessage,
   normalizePeerUrl,
+  peerBridgeErrorText,
   PeerBridgeError,
   __setTransportForTests,
   type PeerTransport,
@@ -243,5 +244,35 @@ describe("sendPeerMessage", () => {
     await expect(sendPeerMessage({ url: "http://p" }, "   ")).rejects.toMatchObject({
       kind: "invalid-request",
     });
+  });
+});
+
+describe("peerBridgeErrorText (v0.4.3 勘误 — K-72 恢复注记)", () => {
+  const HINT_MARK = "K-72";
+
+  it("server 侧 kind (http) → 附加退役注记", () => {
+    const text = peerBridgeErrorText(
+      new PeerBridgeError("http", "调用 'p' 失败 — HTTP 500。", 500),
+    );
+    expect(text).toContain("HTTP 500");
+    expect(text).toContain(HINT_MARK);
+  });
+
+  it("server 侧 kind (network) → 附加退役注记", () => {
+    expect(peerBridgeErrorText(new PeerBridgeError("network", "timeout"))).toContain(HINT_MARK);
+  });
+
+  it("tray 侧输入 kind (invalid-url / invalid-request) → 不附加注记", () => {
+    expect(peerBridgeErrorText(new PeerBridgeError("invalid-url", "URL 无效。"))).not.toContain(
+      HINT_MARK,
+    );
+    expect(
+      peerBridgeErrorText(new PeerBridgeError("invalid-request", "消息内容不能为空。")),
+    ).not.toContain(HINT_MARK);
+  });
+
+  it("非 PeerBridgeError → 原样 message", () => {
+    expect(peerBridgeErrorText(new Error("plain boom"))).toBe("plain boom");
+    expect(peerBridgeErrorText("raw string")).toBe("raw string");
   });
 });

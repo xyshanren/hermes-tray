@@ -8,7 +8,7 @@ import {
   peerCatalog,
   type PeerRecord,
 } from "./peer-catalog";
-import { discoverAgent, type AgentCardSummary } from "../../lib/peer-bridge";
+import { discoverAgent, peerBridgeErrorText, type AgentCardSummary } from "../../lib/peer-bridge";
 
 export interface PeersModalState {
   open: boolean;
@@ -110,7 +110,7 @@ export const peersModalStore = {
       state = {
         ...state,
         verifying: false,
-        verifyError: e instanceof Error ? e.message : String(e),
+        verifyError: peerBridgeErrorText(e),
       };
     }
     notify();
