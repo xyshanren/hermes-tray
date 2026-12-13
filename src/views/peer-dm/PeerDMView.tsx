@@ -12,7 +12,6 @@
 
 import { useEffect, useState } from "preact/hooks";
 import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
 import { Card } from "../../components/ui/card";
 import { realPeerBridge } from "../../lib/peer-bridge";
 import { peerCatalog } from "../peers/peer-catalog";
@@ -22,33 +21,41 @@ import {
   type PeerDMState,
   type PeerDMMessage,
 } from "./peer-dm-store";
+import { formatMessage } from "../chat-view-store";
 
 const MOCK_REPLY_DELAY_MS = 500;
 
+// v0.4.4 — 气泡复用主聊天设计 (.message user/assistant), 跟 chat-view 1:1。
+// user 右对齐、assistant 左带 🤖 avatar + markdown 渲染 (formatMessage 走
+// chat-view-store 活链路, 教训⑤)。
 function MessageBubble({ msg }: { msg: PeerDMMessage }) {
   const isUser = msg.from === "user";
-  return (
-    <div class={`mb-2 flex ${isUser ? "justify-end" : "justify-start"}`}>
-      <div
-        class={`max-w-[80%] rounded-lg px-3 py-2 ${
-          isUser ? "bg-blue-500 text-white" : "bg-slate-100 text-slate-900"
-        }`}
-      >
-        <div class="mb-1 text-xs opacity-70">
-          {msg.timestamp.toLocaleTimeString()}
-        </div>
-        <div class="whitespace-pre-wrap text-sm">{msg.content}</div>
+  if (isUser) {
+    return (
+      <div class="message user">
+        <div class="message-content">{msg.content}</div>
       </div>
+    );
+  }
+  return (
+    <div class="message assistant">
+      <div class="message-avatar">🤖</div>
+      <div
+        class="message-content"
+        dangerouslySetInnerHTML={{ __html: formatMessage(msg.content) }}
+      />
     </div>
   );
 }
 
 function StreamingBubbleView({ content }: { content: string }) {
   return (
-    <div class="mb-2 flex justify-start">
-      <div class="max-w-[80%] rounded-lg bg-slate-100 px-3 py-2 text-slate-900">
-        <div class="whitespace-pre-wrap text-sm">{content || "..."}</div>
-      </div>
+    <div class="message assistant is-streaming">
+      <div class="message-avatar">🤖</div>
+      <div
+        class="message-content"
+        dangerouslySetInnerHTML={{ __html: formatMessage(content || "...") }}
+      />
     </div>
   );
 }
@@ -58,7 +65,24 @@ export function PeerDMView() {
   const [draft, setDraft] = useState("");
 
   useEffect(() => {
-    return peerDMStore.subscribe(setS);
+    // v0.4.4: 自愈 — 当前选中 peer 若在「Peer 管理」里被删除, 回空态选择器
+    // (修复 v0.4.3: 删除 peer 后 DM 仍挂在已删快照上、继续用旧 token 发送)。
+    // 只在 catalog 变化(删除/增删)时 reconcile — peer 选择本身总是来自
+    // catalog 选择器, 故删除是唯一失效来源; store 订阅保持纯 setS。
+    const valid = (p: NonNullable<PeerDMState["peer"]> | null): boolean =>
+      !p ||
+      peerCatalog
+        .get()
+        .records.some((r) => r.url === p.gateway && r.name === p.name);
+    const unsubStore = peerDMStore.subscribe(setS);
+    const unsubCatalog = peerCatalog.subscribe(() => {
+      const cur = peerDMStore.get();
+      if (!valid(cur.peer)) peerDMStore.clearPeer();
+    });
+    return () => {
+      unsubStore();
+      unsubCatalog();
+    };
   }, []);
 
   function handleSend() {
@@ -151,18 +175,26 @@ export function PeerDMView() {
             {s.peer.gateway}
           </div>
         </div>
-        {s.hasPersistedHistory && (
-          <span class="rounded bg-green-100 px-2 py-0.5 text-xs text-green-700">
-            history loaded
-          </span>
-        )}
+        <div class="flex items-center gap-2">
+          {s.hasPersistedHistory && (
+            <span class="rounded bg-green-100 px-2 py-0.5 text-xs text-green-700">
+              history loaded
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => peerDMStore.clearPeer()}
+          >
+            切换 peer
+          </Button>
+        </div>
       </div>
 
       <div class="flex-1 overflow-y-auto" data-testid="peer-dm-messages">
         {s.messages.length === 0 && !s.streaming && (
           <Card class="p-4 text-center text-sm text-slate-500">
-            Start a conversation. Messages mock-reply in 0.5s (跟 plan §1.2
-            "mock reply" 1:1 配对, 留 v0.4.1 接 Tauri IPC bridge).
+            发送一条消息，与 peer 通过 A2A v1.0 单聊。
           </Card>
         )}
         {s.messages.map((m) => (
@@ -179,19 +211,32 @@ export function PeerDMView() {
         )}
       </div>
 
-      <div class="mt-2 flex gap-2 border-t pt-2">
-        <Input
-          value={draft}
-          onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
-          onKeyDown={handleKey}
-          placeholder="Message (DM mock reply)"
-          disabled={s.isLoading}
-          data-testid="peer-dm-input"
-        />
-        <Button onClick={handleSend} disabled={s.isLoading || !draft.trim()}>
-          {s.isLoading ? "..." : "Send"}
-        </Button>
-      </div>
+      <form
+        class="chat-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSend();
+        }}
+      >
+        <div class="chat-input-row">
+          <textarea
+            class="message-input"
+            value={draft}
+            onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
+            onKeyDown={handleKey}
+            placeholder="发消息给 peer…"
+            rows={1}
+            data-testid="peer-dm-input"
+          />
+          <button
+            type="submit"
+            class="send-btn"
+            disabled={s.isLoading || !draft.trim()}
+          >
+            {s.isLoading ? "…" : "发送"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

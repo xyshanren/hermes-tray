@@ -1,18 +1,17 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-12-13 — **v0.4.3 shipped on master** (tag `v0.4.3`) —
-> v0.4.1 三轮 MSI 收口后，11-29 跨项目盘点累计 6 件小步一次 tag
-> （v0.4.2+v0.4.3：catalog 26 键同步 / peer 注记 K-72 勘误 / state.ts
-> fallback / tool.progress chip / capabilities 探测；纯前端 0 改 Rust）。
+> Updated 2026-12-13 — **v0.4.4 shipped on master** (tag `v0.4.4`) —
+> v0.4.3（6 件小步）基础上，Peer DM 界面重做（沿用主聊天气泡 / 切换 peer）
+> + **删除自愈 bug 修复**（删除选中 peer 后 DM 不再挂旧快照/旧 token）。
 > alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
 > 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
 > （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
-> **Next**: v0.4.4/v0.5 候选 — B app 侧 smoke 收口（手动，peer URL 用 WSL
-> IP 形式 `http://<wsl-ip>:9900` + `.env` 的 `A2A_BEARER_TOKEN`）；F training
-> tier warning 挂载点待设计裁定（教训⑤：现 catalog 同步只落 helper 层）；
-> v0.5 主菜 = **protected files approval 真闭环**（SSE approval.request +
-> `POST /v1/runs/{id}/approval` 面已就绪）；下次三周跨项目检查 ≈ 12-20。
+> **Next**: v0.5 候选 — **B app 侧 smoke 已通过**（12-13，peer DM 真 A2A 连通，
+> TASK_STATE_COMPLETED + stats routing 验证）；F training tier warning 挂载点
+> 待设计裁定（教训⑤：catalog 同步只落 helper 层）；v0.5 主菜 = **protected
+> files approval 真闭环**（SSE approval.request + `POST /v1/runs/{id}/approval`
+> 面已就绪）；下次三周跨项目检查 ≈ 12-20。
 
 ---
 
@@ -21,9 +20,9 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.3** on master (tag `v0.4.3`) — 6 件小步一次 tag |
-| 上一版本 | v0.4.1（MSI 三轮人工验证收口）+ alpha-41/42 + v0.4.2 小步 |
-| 下一版本 | v0.4.4/v0.5 候选：B app 侧 smoke 收口；F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环 |
+| 当前版本 | **v0.4.4** on master (tag `v0.4.4`) — Peer DM 重做 + 删除自愈修复 |
+| 上一版本 | v0.4.3（6 件小步一次 tag）+ v0.4.2 小步 |
+| 下一版本 | v0.5 候选：B app 侧 smoke 已通过；F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |

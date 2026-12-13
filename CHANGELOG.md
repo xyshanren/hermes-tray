@@ -6,6 +6,22 @@
 
 ---
 
+## v0.4.4（2026-12-13 — Peer DM 界面重做 + 删除自愈 bug 修复，tag `v0.4.4`）
+
+v0.4.3 发布后，B app 侧 smoke 验证 peer 真 A2A 连通通过，暴露两个问题并修补
+（纯前端，0 改 Rust）。**背景**：v0.4.3 里 peer DM 仍是 v0.4.0 的裸示例 UI。
+
+- **Peer DM 界面重做** — 气泡沿用主聊天 `.message user/assistant` 设计
+  （user 右对齐、assistant 左带 🤖 avatar + markdown，formatMessage 走
+  chat-view-store 活链路）；顶部显示 peer 名 + URL + **「切换 peer」**按钮；
+  输入行复用 `.chat-form / .chat-input-row / .send-btn`（发送按钮文案 Send→发送）。
+- **删除自愈 bug 修复** — 在「Peer 管理」删除当前选中 peer 后，DM 不再挂在
+  已删快照上继续用旧 token 发送（v0.4.3 血泪：GET card 公开不校验 token，
+  "验证连接"通过≠token 对；删除后仍拿旧快照 401）。peerDMStore 新增
+  `clearPeer()`；PeerDMView 订阅 peerCatalog，删除时 reconcile 回空态选择器。
+- **测试** — 新增 `peer-dm-view.test.tsx`（3 用例：空态引导 / 选 peer+切换 /
+  删除自愈）；旧 `peer-dm.test.tsx` 发送按钮断言同步为「发送」。
+
 ## v0.4.3（2026-12-13 — v0.4.1 之后小步收口，tag `v0.4.3`）
 
 v0.4.1 发布后，11-29 跨项目盘点起累计 6 件小步代码改动（纯前端，0 改

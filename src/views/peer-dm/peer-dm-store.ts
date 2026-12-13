@@ -89,6 +89,14 @@ export const peerDMStore = {
     return state;
   },
 
+  /** v0.4.4: 清空当前选中 peer (回到空态选择器)。用于 切换 peer / 选中
+   * 的 peer 被删除后自愈。 */
+  clearPeer(): void {
+    if (!state.peer) return;
+    state = { ...state, peer: null, messages: [], streaming: null, error: null, contextId: null };
+    notify();
+  },
+
   /** Set the active peer (跟 peer_discover / peer_list 1:1 配对) */
   setPeer(peer: NonNullable<PeerDMState["peer"]>): void {
     // 跟 mavis "Verified badge input 变更时重置" 1:1 配对: 切 peer 重置

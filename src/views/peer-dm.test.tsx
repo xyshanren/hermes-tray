@@ -169,7 +169,7 @@ describe("<PeerDMView /> (render shell)", () => {
       '[data-testid="peer-dm-input"]',
     ) as HTMLInputElement;
     const sendBtn = Array.from(host.querySelectorAll("button")).find(
-      (b) => b.textContent === "Send",
+      (b) => b.textContent?.trim() === "发送",
     ) as HTMLButtonElement;
 
     await act(async () => {
@@ -209,7 +209,7 @@ describe("<PeerDMView /> (render shell)", () => {
       '[data-testid="peer-dm-input"]',
     ) as HTMLInputElement;
     const sendBtn = Array.from(host.querySelectorAll("button")).find(
-      (b) => b.textContent === "Send",
+      (b) => b.textContent?.trim() === "发送",
     ) as HTMLButtonElement;
 
     await act(async () => {
