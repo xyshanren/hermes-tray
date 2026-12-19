@@ -6,6 +6,22 @@
 
 ---
 
+## v0.4.7（2026-12-19 — Peer DM / 长 turn 代理超时修复，tag `v0.4.7`）
+
+修复"Peer DM 发消息报 `无法连接 Peer … error sending request for url`"（本轮唯一
+Rust 改动，0 改前端逻辑）：
+
+- **根因** — A2A `SendMessage` 是同步 JSON-RPC（服务端等到整轮 agent 回复才写
+  响应，`A2A_REPLY_TIMEOUT` 默认 300s），而 tray 的 `hermes_proxy_post` reqwest
+  总超时只有 **30s**。12-19 11:44 实测一轮 A2A 回复耗时 **83.9s**（7 次模型调用 /
+  19 工具轮）→ tray 30s 超时断连报 "error sending request"，服务端 83.9s 后写
+  响应 `BrokenPipeError`（日志实证）。此前有轮 15s 恰好没超时才偶然能通。
+- **修复** — `hermes_proxy_post` 超时 30s → **330s**（对齐服务端 300s + 余量；
+  该命令唯一调用方是 peer-bridge）。
+- **同类加固** — `hermes_proxy_post_stream` 总超时 120s → **600s**（长 agent
+  turn 也会掐断主聊天流）。
+- 验证：`cargo fmt --check` / `clippy -D warnings` / `cargo test` 全过。
+
 ## v0.4.6（2026-12-19 — Peer DM / Bot Chat 样式落地 + 首次报错根因，tag `v0.4.6`）
 
 v0.4.5 体验反馈：视图仍简陋。**根因 = 本项目 Tailwind 未接 `@tailwind` 指令**

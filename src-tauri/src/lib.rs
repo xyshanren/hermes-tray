@@ -599,8 +599,12 @@ async fn hermes_proxy_post(
     headers: HashMap<String, String>,
     body: String,
 ) -> Result<HermesResponse, String> {
+    // v0.4.7: A2A SendMessage 是同步等待整轮 agent 回复的 JSON-RPC ——
+    // 服务端最长等 A2A_REPLY_TIMEOUT(默认 300s), 客户端 30s 会提前断连
+    // (实测 12-19 11:44: 一轮 83.9s → tray 30s 超时 "error sending request",
+    // 服务端写响应 BrokenPipe). 提到 330s (300 + 余量) 对齐服务端。
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
+        .timeout(std::time::Duration::from_secs(330))
         .no_proxy()
         .build()
         .map_err(|e| e.to_string())?;
@@ -629,8 +633,10 @@ async fn hermes_proxy_post_stream(
     body: String,
     window: tauri::Window,
 ) -> Result<(), String> {
+    // v0.4.7: 长 agent turn (多轮 tool) 实测 84s+; 120s 总超时会掐断仍在
+    // 跑的主聊天流 (跟 hermes_proxy_post 同款问题, 一起加固到 600s)。
     let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(120))
+        .timeout(std::time::Duration::from_secs(600))
         .no_proxy()
         .build()
         .map_err(|e| e.to_string())?;
