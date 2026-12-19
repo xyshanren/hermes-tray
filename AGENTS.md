@@ -1,9 +1,9 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-12-13 — **v0.4.4 shipped on master** (tag `v0.4.4`) —
-> v0.4.3（6 件小步）基础上，Peer DM 界面重做（沿用主聊天气泡 / 切换 peer）
-> + **删除自愈 bug 修复**（删除选中 peer 后 DM 不再挂旧快照/旧 token）。
+> Updated 2026-12-19 — **v0.4.5 shipped on master** (tag `v0.4.5`) —
+> Peer DM 美化（独立 header / 隐藏主输入框）+ **历史持久化**（localStorage
+> 按 peer 分桶 messages/contextId/error）+ 设置页 **关于**（应用版本 + 网关版本）。
 > alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
 > 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
 > （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
@@ -20,9 +20,9 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.4** on master (tag `v0.4.4`) — Peer DM 重做 + 删除自愈修复 |
-| 上一版本 | v0.4.3（6 件小步一次 tag）+ v0.4.2 小步 |
-| 下一版本 | v0.5 候选：B app 侧 smoke 已通过；F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环 |
+| 当前版本 | **v0.4.5** on master (tag `v0.4.5`) — Peer DM 美化 + 历史持久化 + 关于 |
+| 上一版本 | v0.4.4（Peer DM 重做 + 删除自愈修复） |
+| 下一版本 | v0.5 候选：F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |

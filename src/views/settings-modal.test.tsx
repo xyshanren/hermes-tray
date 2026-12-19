@@ -167,14 +167,14 @@ describe("SettingsModal 5-group structure (SVG 11 + alpha-32.3 storage)", () => 
     expect(root.children).toHaveLength(0);
   });
 
-  it("renders panel + 5 form groups when store opens", async () => {
+  it("renders panel + 6 form groups when store opens (含 v0.4.5 关于)", async () => {
     const root = mountSettingsModalInto();
     await flushRender();
     settingsStore.setOpen(true);
     await flushRender();
     expect(root.querySelector(".modal-close-btn")).not.toBeNull();
     const groups = root.querySelectorAll(".settings-group");
-    expect(groups.length).toBe(5);
+    expect(groups.length).toBe(6);
     const titles = Array.from(groups).map((g) =>
       g.querySelector("h3")?.textContent,
     );
@@ -186,6 +186,7 @@ describe("SettingsModal 5-group structure (SVG 11 + alpha-32.3 storage)", () => 
       // title lives in the <summary>. We accept undefined here and
       // verify it separately via the storage-info tests.
       undefined,
+      "关于",
       expect.stringContaining("危险操作区"),
     ]);
   });

@@ -1,4 +1,4 @@
-# Hermes Tray — Roadmap (v0.4.4 shipped → v0.5 规划中)
+# Hermes Tray — Roadmap (v0.4.5 shipped → v0.5 规划中)
 
 > **长尾问题 (2026-10-23 记录)**
 >

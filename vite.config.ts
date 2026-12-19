@@ -1,14 +1,31 @@
 import { defineConfig } from "vite";
 import preact from "@preact/preset-vite";
 import path from "node:path";
+import fs from "node:fs";
 
 // @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
+
+// v0.4.5: inject app version from tauri.conf.json (single source of truth for
+// the About section). Falls back to 0.0.0-dev if the file can't be read.
+const hermesVersion = (() => {
+  try {
+    const conf = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, "src-tauri/tauri.conf.json"), "utf8"),
+    ) as { version?: string };
+    return conf.version || "0.0.0-dev";
+  } catch {
+    return "0.0.0-dev";
+  }
+})();
 
 // https://vite.dev/config/
 // v0.2: Preact + react→preact/compat alias for shadcn/ui compatibility
 export default defineConfig(async () => ({
   plugins: [preact()],
+  define: {
+    __HERMES_VERSION__: JSON.stringify(hermesVersion),
+  },
 
   resolve: {
     alias: {

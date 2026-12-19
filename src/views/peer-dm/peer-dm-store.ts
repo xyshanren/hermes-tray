@@ -25,6 +25,11 @@
 import type { PendingAttachment } from "../chat-view-store";
 import type { PeerBridgeLike } from "../../lib/peer-bridge";
 import { peerBridgeErrorText } from "../../lib/peer-bridge";
+import {
+  loadPeerHistory,
+  savePeerHistory,
+  clearAllPeerHistoryForTests,
+} from "./peer-dm-history";
 
 export interface PeerDMState {
   peer: {
@@ -84,6 +89,21 @@ function notify(): void {
   for (const l of listeners) l(state);
 }
 
+function persist(): void {
+  const peer = state.peer;
+  if (!peer) return;
+  savePeerHistory(peer.gateway, {
+    messages: state.messages.map((m) => ({
+      id: m.id,
+      from: m.from,
+      content: m.content,
+      timestamp: m.timestamp.toISOString(),
+    })),
+    contextId: state.contextId,
+    error: state.error,
+  });
+}
+
 export const peerDMStore = {
   get(): PeerDMState {
     return state;
@@ -99,20 +119,24 @@ export const peerDMStore = {
 
   /** Set the active peer (跟 peer_discover / peer_list 1:1 配对) */
   setPeer(peer: NonNullable<PeerDMState["peer"]>): void {
-    // 跟 mavis "Verified badge input 变更时重置" 1:1 配对: 切 peer 重置
-    // streaming + messages + history flag (跟 chat-input-store 切 project
-    // 1:1 配对 0 串味)
+    // v0.4.5: 切 peer 时从 localStorage 恢复该 peer 的历史 (messages +
+    // contextId + last error) — 重进同一 peer / 重启 app 不再丢聊天记录。
+    const saved = loadPeerHistory(peer.gateway);
+    const messages: PeerDMMessage[] = (saved?.messages ?? []).map((m) => ({
+      ...(m.id ? { id: m.id } : {}),
+      from: m.from,
+      content: m.content,
+      timestamp: new Date(m.timestamp),
+    }));
     state = {
       ...state,
       peer,
-      messages: [],
+      messages,
       streaming: null,
       isLoading: false,
-      // 切 peer 0 自动 load history (跟 plan §1.2 "持久化" 1:1 配对, mock
-      // 0 实际 load, 0 hasPersistedHistory = true 表示新会话)
-      hasPersistedHistory: false,
-      // 切 peer 重置 A2A 续聊 context (0 串味, 跟 mavis "input 变更时重置" 1:1)
-      contextId: null,
+      hasPersistedHistory: messages.length > 0,
+      contextId: saved?.contextId ?? null,
+      error: saved?.error ?? null,
     };
     notify();
   },
@@ -137,6 +161,7 @@ export const peerDMStore = {
       timestamp: new Date(),
     };
     state = { ...state, messages: [...state.messages, msg] };
+    persist();
     notify();
     return msg;
   },
@@ -177,6 +202,7 @@ export const peerDMStore = {
       streaming: null,
       isLoading: false,
     };
+    persist();
     notify();
   },
 
@@ -207,7 +233,12 @@ export const peerDMStore = {
       const res = await bridge.send(peer.gateway, peer.token, content, state.contextId ?? undefined);
       if (res.reply) this.appendPeerChunk(res.reply);
       this.finishPeerStream();
-      if (res.contextId) state = { ...state, contextId: res.contextId };
+      state = {
+        ...state,
+        contextId: res.contextId ?? state.contextId,
+        error: null,
+      };
+      persist();
       notify();
       return true;
     } catch (e) {
@@ -219,11 +250,13 @@ export const peerDMStore = {
 
   setError(message: string | null): void {
     state = { ...state, error: message };
+    persist();
     notify();
   },
 
   /** Test-only: reset module-level state (跟 bot-chat-store 1:1 配对) */
   __resetForTests(): void {
+    clearAllPeerHistoryForTests();
     state = {
       peer: null,
       messages: [],

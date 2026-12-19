@@ -443,6 +443,7 @@ export function SettingsModal({ onDefaultsChanged, onSessionsCleared }: Settings
           onSortOrderChange={setSortOrder}
         />
         <StorageInfoGroup />
+        <AboutGroup />
         <DangerZoneGroup
           onBackupCreate={handleBackupCreate}
           onBackupRestore={handleBackupRestore}
@@ -467,6 +468,31 @@ export function SettingsModal({ onDefaultsChanged, onSessionsCleared }: Settings
         </button>
       </div>
     </div>
+  );
+}
+
+// ── 关于 (v0.4.5) ─────────────────────────────────────────────────────────
+
+function AboutGroup() {
+  const caps = getGatewayCapabilities();
+  const appVersion =
+    typeof __HERMES_VERSION__ !== "undefined" ? __HERMES_VERSION__ : "0.0.0-dev";
+  return (
+    <section class="settings-group" aria-labelledby="settings-about-title">
+      <h3 id="settings-about-title">关于</h3>
+      <div class="settings-about-row">
+        <span class="settings-about-label">Hermes 助手</span>
+        <span class="settings-about-value" data-testid="settings-about-app-version">
+          v{appVersion}
+        </span>
+      </div>
+      <div class="settings-about-row">
+        <span class="settings-about-label">网关版本</span>
+        <span class="settings-about-value" data-testid="settings-about-gateway-version">
+          {caps?.version ? `v${caps.version}` : "未连接 / 未知"}
+        </span>
+      </div>
+    </section>
   );
 }
 

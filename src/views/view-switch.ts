@@ -49,6 +49,13 @@ function syncButtons(): void {
   }
 }
 
+/** v0.4.5: 非 chat 视图隐藏主聊天输入框 (否则 peer-dm/bot-chat 会与自己的
+ *  输入行叠在一起, 看起来挤且点错框)。chat 视图恢复显示。 */
+function syncChrome(view: AppView): void {
+  const form = document.getElementById("chat-form") as HTMLElement | null;
+  if (form) form.style.display = view === "chat" ? "" : "none";
+}
+
 /** 切换主区域视图 (同视图重复调用 = no-op, 0 重挂 0 闪屏) */
 export function switchView(view: AppView): void {
   if (view === current) return;
@@ -67,11 +74,13 @@ export function switchView(view: AppView): void {
   }
   current = view;
   syncButtons();
+  syncChrome(view);
 }
 
-/** boot 时同步一次按钮激活态 (chat 默认) */
+/** boot 时同步一次按钮激活态 + chrome (chat 默认) */
 export function initViewSwitcher(): void {
   syncButtons();
+  syncChrome(current);
 }
 
 /** Test-only: 硬重置 current 状态 (模块级, 跟其他 store 1:1 配对) */

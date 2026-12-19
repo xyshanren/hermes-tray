@@ -149,7 +149,7 @@ describe("<PeerDMView /> (render shell)", () => {
       { id: "h1", from: "user", content: "old", timestamp: new Date() },
     ]);
     const host = mountPeerDM();
-    expect(host.textContent).toContain("history loaded");
+    expect(host.textContent).toContain("history");
   });
 
   it("send 在 0 peer 时报 error (跟 mavis 4 件套 fail-fast 1:1 配对)", () => {

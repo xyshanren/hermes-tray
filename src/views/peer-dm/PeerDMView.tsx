@@ -129,7 +129,7 @@ export function PeerDMView() {
     // 不再要求测试代码外部 setPeer
     const records = peerCatalog.get().records;
     return (
-      <div class="flex h-full items-center justify-center p-4">
+      <div class="peer-dm-empty">
         <Card class="w-full max-w-md p-4 text-sm" data-testid="peer-dm-empty">
           <p class="mb-3 text-center text-slate-500">
             选择一个 peer 开始单聊 (A2A v1.0 端点)。
@@ -167,31 +167,29 @@ export function PeerDMView() {
   }
 
   return (
-    <div class="flex h-full flex-col" data-testid="peer-dm-root">
-      <div class="mb-2 flex items-center justify-between border-b pb-2">
-        <div>
-          <h2 class="text-lg font-semibold">{s.peer.name}</h2>
-          <div class="text-xs text-slate-500" data-testid="peer-dm-gateway">
+    <div class="peer-dm-view" data-testid="peer-dm-root">
+      <div class="peer-dm-header">
+        <div class="peer-dm-header-info">
+          <h2 class="peer-dm-title">{s.peer.name}</h2>
+          <div class="peer-dm-url" data-testid="peer-dm-gateway">
             {s.peer.gateway}
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="peer-dm-header-actions">
           {s.hasPersistedHistory && (
-            <span class="rounded bg-green-100 px-2 py-0.5 text-xs text-green-700">
-              history loaded
-            </span>
+            <span class="peer-dm-history-badge">history</span>
           )}
-          <Button
+          <button
             type="button"
-            variant="outline"
+            class="peer-dm-switch-btn"
             onClick={() => peerDMStore.clearPeer()}
           >
             切换 peer
-          </Button>
+          </button>
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto" data-testid="peer-dm-messages">
+      <div class="peer-dm-messages" data-testid="peer-dm-messages">
         {s.messages.length === 0 && !s.streaming && (
           <Card class="p-4 text-center text-sm text-slate-500">
             发送一条消息，与 peer 通过 A2A v1.0 单聊。
@@ -205,38 +203,40 @@ export function PeerDMView() {
         ))}
         {s.streaming && <StreamingBubbleView content={s.streaming.content} />}
         {s.error && (
-          <div class="mb-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700">
+          <div class="rounded bg-red-100 px-3 py-2 text-sm text-red-700">
             {s.error}
           </div>
         )}
       </div>
 
-      <form
-        class="chat-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
-      >
-        <div class="chat-input-row">
-          <textarea
-            class="message-input"
-            value={draft}
-            onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
-            onKeyDown={handleKey}
-            placeholder="发消息给 peer…"
-            rows={1}
-            data-testid="peer-dm-input"
-          />
-          <button
-            type="submit"
-            class="send-btn"
-            disabled={s.isLoading || !draft.trim()}
-          >
-            {s.isLoading ? "…" : "发送"}
-          </button>
-        </div>
-      </form>
+      <div class="peer-dm-input-wrap">
+        <form
+          class="chat-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+        >
+          <div class="chat-input-row">
+            <textarea
+              class="message-input"
+              value={draft}
+              onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
+              onKeyDown={handleKey}
+              placeholder="发消息给 peer…"
+              rows={1}
+              data-testid="peer-dm-input"
+            />
+            <button
+              type="submit"
+              class="send-btn"
+              disabled={s.isLoading || !draft.trim()}
+            >
+              {s.isLoading ? "…" : "发送"}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

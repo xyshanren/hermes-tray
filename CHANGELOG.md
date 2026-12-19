@@ -6,6 +6,23 @@
 
 ---
 
+## v0.4.5（2026-12-19 — Peer DM 美化 + 历史持久化 + 关于页，tag `v0.4.5`）
+
+v0.4.4 试用反馈收口（纯前端，0 改 Rust）：
+
+- **Peer DM 布局美化** — 独立 `.peer-dm-header`（名称 15px / URL muted /「切换
+  peer」轻按钮）、消息区 padding 16 + gap 16 对齐主聊天 `.messages`、输入行包
+  `.peer-dm-input-wrap`；view-switch 在非 chat 视图隐藏主聊天输入框（不再双输入框）。
+- **Peer DM 历史持久化（#3/#4）** — 新增 `peer-dm-history.ts`（localStorage 按
+  peer gateway 分桶存 messages + A2A contextId + last error）；切 peer / 重进
+  同一 peer / 重启 app 不再丢聊天记录，报错也保留。
+- **关于（#5）** — vite define `__HERMES_VERSION__`（读 tauri.conf.json）+ 设置页
+  新增「关于」组：应用版本 + 网关版本（`getGatewayCapabilities`）。
+- **#2 GPU/本地模型** — 非 tray 侧问题：A2A SendMessage 触发 WSL gateway 内部
+  真 agent turn，若路由到本地模型（local_runtime）会加载进 GPU；属 agent-cn 侧
+  模型路由配置。
+- **测试** — 新增 `peer-dm-history.test.ts`（3 用例）；settings 组数断言 5→6。
+
 ## v0.4.4（2026-12-13 — Peer DM 界面重做 + 删除自愈 bug 修复，tag `v0.4.4`）
 
 v0.4.3 发布后，B app 侧 smoke 验证 peer 真 A2A 连通通过，暴露两个问题并修补

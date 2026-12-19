@@ -4211,3 +4211,100 @@ html, body {
     box-shadow: none;
   }
 }
+
+/* v0.4.5 — About section (settings) */
+.settings-about-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.settings-about-label {
+  color: var(--text-secondary);
+}
+.settings-about-value {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* v0.4.5 — Peer DM layout (跟 .messages padding/gap 对齐, 不再挤在角落) */
+.peer-dm-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.peer-dm-view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.peer-dm-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.peer-dm-header-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.peer-dm-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.peer-dm-url {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.peer-dm-header-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.peer-dm-history-badge {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.peer-dm-switch-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.peer-dm-switch-btn:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+.peer-dm-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.peer-dm-input-wrap {
+  flex: 0 0 auto;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--border);
+}
