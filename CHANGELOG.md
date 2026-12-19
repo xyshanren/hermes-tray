@@ -6,6 +6,27 @@
 
 ---
 
+## v0.4.6（2026-12-19 — Peer DM / Bot Chat 样式落地 + 首次报错根因，tag `v0.4.6`）
+
+v0.4.5 体验反馈：视图仍简陋。**根因 = 本项目 Tailwind 未接 `@tailwind` 指令**
+（dist CSS 里 `.flex{}` / `text-sm` / `bg-red-100` 全 0 命中），peer-dm/bot-chat
+用的全是 Tailwind + shadcn Card/Button → 实际裸样式；主聊天/设置页正常是因
+手写类。本轮全改 `styles.css` 手写类 + CSS vars：
+
+- **Peer DM 完整样式** — 空态卡片（`--bg-elevated` / `--radius-lg` / `--shadow`
+  / 20px padding）+ peer 选择按钮 hover 态 + `.btn btn-secondary`；header
+  （16px 标题 / chip 历史徽章 / 13px 切换按钮）；消息 14.5px / 1.65 行高；
+  `.peer-dm-error` 错误块（`--error` 描边 + 左粗条 + `--bg-secondary`）；
+  输入区 `textarea.peer-dm-textarea`（对齐主聊天 `#message-input` 观感 +
+  focus 光晕）+ `.peer-dm-send-btn` 主色按钮。
+- **Bot Chat 同步** — 复用 peer-dm 布局类 + `.bot-peer-badge` / `.bot-msg-meta`
+  / `.bot-mention-chip`；气泡同主聊天 `.message`；测试按钮断言 Send→发送。
+- **首次 Peer DM 报错根因（已查实，非 tray bug）** — 12-19 08:25:46
+  `Approval prompt handed to gateway notifier (... session=agent:main:a2a:dm:ctx-f6e42b…, surface=gateway)`
+  → A2A 面无人应答审批 → 278.86s `BLOCKED: Command timed out without user response`
+  → 撞 `A2A_REPLY_TIMEOUT` 300s → `TASK_STATE_FAILED` `[agent did not reply in time]`。
+  同轮 auxiliary 回退本地 llamacpp MiniCPM5-1B-Q4_K_M（GPU +4G 来源）。
+
 ## v0.4.5（2026-12-19 — Peer DM 美化 + 历史持久化 + 关于页，tag `v0.4.5`）
 
 v0.4.4 试用反馈收口（纯前端，0 改 Rust）：

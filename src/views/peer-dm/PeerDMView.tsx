@@ -11,8 +11,6 @@
 //   - Mock reply 0.5s 模拟 (跟 D.1 BotChat 1:1 配对, 留 v0.4.1 接 IPC bridge)
 
 import { useEffect, useState } from "preact/hooks";
-import { Button } from "../../components/ui/button";
-import { Card } from "../../components/ui/card";
 import { realPeerBridge } from "../../lib/peer-bridge";
 import { peerCatalog } from "../peers/peer-catalog";
 import { peersModalStore } from "../peers/peers-modal-store";
@@ -130,38 +128,42 @@ export function PeerDMView() {
     const records = peerCatalog.get().records;
     return (
       <div class="peer-dm-empty">
-        <Card class="w-full max-w-md p-4 text-sm" data-testid="peer-dm-empty">
-          <p class="mb-3 text-center text-slate-500">
+        <div class="peer-dm-empty-card" data-testid="peer-dm-empty">
+          <p class="peer-dm-empty-title">
             选择一个 peer 开始单聊 (A2A v1.0 端点)。
           </p>
           {records.length === 0 ? (
-            <p class="text-center text-slate-400">
+            <p class="peer-dm-empty-hint">
               还没有 peer — 点侧栏 ⚙ 打开「Peer 管理」添加一个。
             </p>
           ) : (
-            <div class="flex flex-col gap-2" data-testid="peer-dm-picker">
+            <div class="peer-dm-picker" data-testid="peer-dm-picker">
               {records.map((r) => (
                 <button
                   key={r.id}
                   type="button"
-                  class="flex flex-col items-start rounded-lg border px-3 py-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800"
+                  class="peer-dm-pick-btn"
                   onClick={() => {
                     const mapped = peerCatalog.toPeerDMPeer(r.id);
                     if (mapped) peerDMStore.setPeer(mapped);
                   }}
                 >
-                  <span class="font-medium">{r.name}</span>
-                  <span class="text-xs text-slate-500">{r.url}</span>
+                  <span class="peer-dm-pick-name">{r.name}</span>
+                  <span class="peer-dm-pick-url">{r.url}</span>
                 </button>
               ))}
             </div>
           )}
-          <div class="mt-3 text-center">
-            <Button variant="outline" onClick={() => peersModalStore.open()}>
+          <div class="peer-dm-empty-actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onClick={() => peersModalStore.open()}
+            >
               打开 Peer 管理
-            </Button>
+            </button>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -191,9 +193,9 @@ export function PeerDMView() {
 
       <div class="peer-dm-messages" data-testid="peer-dm-messages">
         {s.messages.length === 0 && !s.streaming && (
-          <Card class="p-4 text-center text-sm text-slate-500">
+          <div class="peer-dm-hint">
             发送一条消息，与 peer 通过 A2A v1.0 单聊。
-          </Card>
+          </div>
         )}
         {s.messages.map((m) => (
           <MessageBubble
@@ -202,11 +204,7 @@ export function PeerDMView() {
           />
         ))}
         {s.streaming && <StreamingBubbleView content={s.streaming.content} />}
-        {s.error && (
-          <div class="rounded bg-red-100 px-3 py-2 text-sm text-red-700">
-            {s.error}
-          </div>
-        )}
+        {s.error && <div class="peer-dm-error">{s.error}</div>}
       </div>
 
       <div class="peer-dm-input-wrap">
@@ -219,7 +217,7 @@ export function PeerDMView() {
         >
           <div class="chat-input-row">
             <textarea
-              class="message-input"
+              class="peer-dm-textarea"
               value={draft}
               onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
               onKeyDown={handleKey}
@@ -229,7 +227,7 @@ export function PeerDMView() {
             />
             <button
               type="submit"
-              class="send-btn"
+              class="peer-dm-send-btn"
               disabled={s.isLoading || !draft.trim()}
             >
               {s.isLoading ? "…" : "发送"}

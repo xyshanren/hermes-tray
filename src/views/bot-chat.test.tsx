@@ -140,7 +140,7 @@ describe("<BotChatView /> (render shell)", () => {
     const host = mountBotChat();
     const input = host.querySelector('[data-testid="bot-chat-input"]') as HTMLInputElement;
     const sendBtn = Array.from(host.querySelectorAll("button")).find(
-      (b) => b.textContent === "Send",
+      (b) => b.textContent?.trim() === "发送",
     ) as HTMLButtonElement;
 
     // type + send
@@ -175,7 +175,7 @@ describe("<BotChatView /> (render shell)", () => {
   it("empty input is rejected (跟 mavis UX 倒退审计 1:1 配对 0 改 happy path 0 误触发)", () => {
     const host = mountBotChat();
     const sendBtn = Array.from(host.querySelectorAll("button")).find(
-      (b) => b.textContent === "Send",
+      (b) => b.textContent?.trim() === "发送",
     ) as HTMLButtonElement;
     // empty input → send button disabled
     expect(sendBtn.disabled).toBe(true);
@@ -191,7 +191,7 @@ describe("<BotChatView /> (render shell)", () => {
     const host = mountBotChat();
     // 0 empty draft, isLoading=true → send button disabled
     const sendBtn = Array.from(host.querySelectorAll("button")).find(
-      (b) => b.textContent === "Send" || b.textContent === "...",
+      (b) => b.textContent?.trim() === "发送" || b.textContent?.trim() === "…",
     ) as HTMLButtonElement;
     expect(sendBtn).toBeTruthy();
     expect(sendBtn.disabled).toBe(true);

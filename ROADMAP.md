@@ -1,4 +1,4 @@
-# Hermes Tray — Roadmap (v0.4.5 shipped → v0.5 规划中)
+# Hermes Tray — Roadmap (v0.4.6 shipped → v0.5 规划中)
 
 > **长尾问题 (2026-10-23 记录)**
 >
@@ -149,6 +149,7 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 | D | **protected files approval 真闭环** | SSE `event: approval.request` + resolve `POST /v1/runs/{completion_id}/approval`（#51871）真存在；`ProtectedFilesApproval` 组件 + matcher 已就绪（**当前未挂载，v0.5 预埋**）；接前先核 payload 形状 + 回执 choice 语义（对齐 `approval_transport.py` ApprovalDecision） | v0.5 主菜（待开工） |
 | E | `/v1/capabilities` 启动探测 | `gateway-capabilities.ts`（/health version + /v1/capabilities auth/features，best-effort 缓存）+ boot 接线 + settings 连接组展示 | ✅ 已实施（11-30） |
 | F | **training tier warning 接线（新发现，教训⑤）** | `dataTrainingTier` + `TrainingTierWarning` 全仓**无挂载点**（仅测试 import）→ v0.4.2 catalog 同步只落在 helper 层、UI 不可达；bundle grep "训练" 0 命中。需要决定挂载点（模型选择器选中时 / 发送前检查）后接 UI | v0.4.4 候选（待设计决定） |
+| G | **A2A 面 approval 缺口（12-19 首次 Peer DM 报错根因）** | 实证：`agent.log.1` 08:25:46 `Approval prompt handed to gateway notifier ... session=agent:main:a2a:dm:ctx-f6e42b…, surface=gateway` → A2A 面无人应答审批 → 278.86s 超时 `BLOCKED: Command timed out without user response` → 撞上 `A2A_REPLY_TIMEOUT` 默认 300s → task 标 `TASK_STATE_FAILED` `[agent did not reply in time]`（`a2a_conversations/ctx-f6e42b…jsonl` + `a2a_audit.jsonl` 佐证）。**方向**：a) A2A 面提供审批通道（tray 能回执）或 b) 非交互面快速拒绝/明确报错（别拖 300s）；tray 侧 v0.5 的 SSE approval 闭环只覆盖 `/v1` 主聊天，A2A 面需跨项目另设计。另：同轮 `auxiliary_client` 回退到本地 llamacpp MiniCPM5-1B-Q4_K_M（127.0.0.1:49863/8080）→ 本地模型加载 ≈ GPU +4G 的来源 | v0.5 设计输入（待裁定） |
 
 **待用户令**：v0.4.2 + v0.4.3 小步（A/C/E 已实施）commit + tag + MSI；B 的 app 侧 smoke 手动；F 挂载点决定。
 

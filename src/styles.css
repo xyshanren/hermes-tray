@@ -4308,3 +4308,212 @@ html, body {
   padding: 8px 16px 12px;
   border-top: 1px solid var(--border);
 }
+
+/* v0.4.6 — Peer DM 完整样式 (去 Tailwind/shadcn 依赖: 本项目 styles.css 未接
+   @tailwind 指令, 工具类不产出 → 之前 v0.4.x 的 tailwind class 全是死样式)。
+   全部用 styles.css 手写类 + CSS vars, 跟主聊天 .messages 设计对齐。 */
+.peer-dm-empty-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.peer-dm-empty-title {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.peer-dm-empty-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: center;
+}
+.peer-dm-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.peer-dm-pick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.peer-dm-pick-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.peer-dm-pick-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.peer-dm-pick-url {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.peer-dm-empty-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+/* 外层 .messages 已有 16px padding — 内层收紧, 避免双重留白 */
+.peer-dm-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+}
+.peer-dm-header {
+  padding: 0 0 12px;
+}
+.peer-dm-title {
+  font-size: 16px;
+}
+.peer-dm-header-actions {
+  gap: 10px;
+}
+.peer-dm-history-badge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-tertiary);
+  font-size: 11px;
+}
+.peer-dm-switch-btn {
+  padding: 5px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.peer-dm-messages {
+  padding: 12px 0;
+}
+.peer-dm-hint {
+  padding: 18px 16px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+.peer-dm-error {
+  padding: 10px 14px;
+  border: 1px solid var(--error);
+  border-left-width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.peer-dm-messages .message-content {
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+.peer-dm-messages .message.user .message-content {
+  padding: 10px 14px;
+}
+.peer-dm-input-wrap {
+  padding: 12px 0 0;
+}
+.peer-dm-input-wrap textarea.peer-dm-textarea {
+  flex: 1;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  min-height: 44px;
+  max-height: 160px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  line-height: 1.5;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.peer-dm-input-wrap textarea.peer-dm-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.peer-dm-input-wrap textarea.peer-dm-textarea::placeholder {
+  color: var(--text-muted);
+}
+.peer-dm-send-btn {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.peer-dm-send-btn:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.peer-dm-send-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.peer-dm-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* v0.4.6 — Bot Chat 样式 (跟 Peer DM 复用同一套 + 复用 peer-dm-* 布局类) */
+.bot-peer-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.bot-msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.bot-msg-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bot-mention-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.bot-mention-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--primary-soft);
+  color: var(--text-secondary);
+  font-size: 11px;
+}

@@ -14,9 +14,6 @@
 //   - 复用 markdown 解析 (跟 chat-view.tsx 1:1 配对, 留 v0.4.1)
 
 import { useEffect, useState } from "preact/hooks";
-import { Button } from "../../components/ui/button";
-import { Input } from "../../components/ui/input";
-import { Card } from "../../components/ui/card";
 import { realPeerBridge } from "../../lib/peer-bridge";
 import { peerCatalog } from "../peers/peer-catalog";
 import { botChatStore, type BotMessage, type BotPeer, type BotChatStoreState } from "./bot-chat-store";
@@ -39,37 +36,39 @@ function parseMentions(text: string, peers: BotPeer[]): string[] {
 
 function PeerBadge({ peer }: { peer: BotPeer }) {
   // 0 头像/0 Discord 风格 (跟 mavis 9-03 12:40 拍 1:1 配对): 走纯文字 badge
-  return (
-    <span class="inline-block rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">
-      @{peer.mention}
-    </span>
-  );
+  return <span class="bot-peer-badge">@{peer.mention}</span>;
 }
 
 function MessageBubble({ msg, peers }: { msg: BotMessage; peers: BotPeer[] }) {
   const isUser = msg.from === "user";
   const peer = peers.find((p) => p.id === msg.from);
-  return (
-    <div class={`mb-2 flex ${isUser ? "justify-end" : "justify-start"}`}>
-      <div
-        class={`max-w-[80%] rounded-lg px-3 py-2 ${
-          isUser ? "bg-blue-500 text-white" : "bg-slate-100 text-slate-900"
-        }`}
-      >
-        <div class="mb-1 flex items-center gap-2 text-xs">
-          {peer ? <PeerBadge peer={peer} /> : <span class="text-xs opacity-70">You</span>}
-          <span class="opacity-70">{msg.timestamp.toLocaleTimeString()}</span>
+  if (isUser) {
+    return (
+      <div class="message user">
+        <div class="message-content">
+          <div class="bot-msg-text">{msg.content}</div>
+          {msg.mentions && msg.mentions.length > 0 && (
+            <div class="bot-mention-row">
+              {msg.mentions.map((m) => (
+                <span key={m} class="bot-mention-chip">
+                  routed→@{m}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-        <div class="whitespace-pre-wrap text-sm">{msg.content}</div>
-        {msg.mentions && msg.mentions.length > 0 && (
-          <div class="mt-1 flex flex-wrap gap-1">
-            {msg.mentions.map((m) => (
-              <span key={m} class="rounded bg-yellow-200 px-1 text-xs text-yellow-900">
-                routed→@{m}
-              </span>
-            ))}
-          </div>
-        )}
+      </div>
+    );
+  }
+  return (
+    <div class="message assistant">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        <div class="bot-msg-meta">
+          {peer ? <PeerBadge peer={peer} /> : <span>You</span>}
+          <span>{msg.timestamp.toLocaleTimeString()}</span>
+        </div>
+        <div class="bot-msg-text">{msg.content}</div>
       </div>
     </div>
   );
@@ -77,10 +76,13 @@ function MessageBubble({ msg, peers }: { msg: BotMessage; peers: BotPeer[] }) {
 
 function StreamingBubbleView({ content, peers }: { content: string; peers: BotPeer[] }) {
   return (
-    <div class="mb-2 flex justify-start">
-      <div class="max-w-[80%] rounded-lg bg-slate-100 px-3 py-2 text-slate-900">
-        <div class="mb-1 text-xs opacity-70">{peers[0]?.mention ?? "..."}</div>
-        <div class="whitespace-pre-wrap text-sm">{content || "..."}</div>
+    <div class="message assistant is-streaming">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        <div class="bot-msg-meta">
+          <span>{peers[0]?.mention ?? "..."}</span>
+        </div>
+        <div class="bot-msg-text">{content || "..."}</div>
       </div>
     </div>
   );
@@ -143,22 +145,24 @@ export function BotChatView() {
   }
 
   return (
-    <div class="flex h-full flex-col">
-      <div class="mb-2 flex items-center justify-between border-b pb-2">
-        <h2 class="text-lg font-semibold">Bot Chat</h2>
-        <div class="flex gap-1">
+    <div class="peer-dm-view">
+      <div class="peer-dm-header">
+        <div class="peer-dm-header-info">
+          <h2 class="peer-dm-title">Bot Chat</h2>
+        </div>
+        <div class="peer-dm-header-actions">
           {s.peers.map((p) => (
             <PeerBadge key={p.id} peer={p} />
           ))}
         </div>
       </div>
 
-      <div class="flex-1 overflow-y-auto" data-testid="bot-chat-messages">
+      <div class="peer-dm-messages" data-testid="bot-chat-messages">
         {s.messages.length === 0 && !s.streaming && (
-          <Card class="p-4 text-center text-sm text-slate-500">
+          <div class="peer-dm-hint">
             Start a conversation. Use @researcher / @coder / @tester to route to a
             specific bot. 0 mention routes to the first peer.
-          </Card>
+          </div>
         )}
         {s.messages.map((m) => (
           <MessageBubble key={m.id ?? `${m.timestamp.getTime()}-${m.from}`} msg={m} peers={s.peers} />
@@ -166,25 +170,37 @@ export function BotChatView() {
         {s.streaming && (
           <StreamingBubbleView content={s.streaming.content} peers={s.peers} />
         )}
-        {s.error && (
-          <div class="mb-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700">
-            {s.error}
-          </div>
-        )}
+        {s.error && <div class="peer-dm-error">{s.error}</div>}
       </div>
 
-      <div class="mt-2 flex gap-2 border-t pt-2">
-        <Input
-          value={draft}
-          onInput={(e) => setDraft((e.target as HTMLInputElement).value)}
-          onKeyDown={handleKey}
-          placeholder="Message (use @researcher / @coder / @tester to route)"
-          disabled={s.isLoading}
-          data-testid="bot-chat-input"
-        />
-        <Button onClick={handleSend} disabled={s.isLoading || !draft.trim()}>
-          {s.isLoading ? "..." : "Send"}
-        </Button>
+      <div class="peer-dm-input-wrap">
+        <form
+          class="chat-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+        >
+          <div class="chat-input-row">
+            <textarea
+              class="peer-dm-textarea"
+              value={draft}
+              onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
+              onKeyDown={handleKey}
+              placeholder="Message (use @researcher / @coder / @tester to route)"
+              rows={1}
+              disabled={s.isLoading}
+              data-testid="bot-chat-input"
+            />
+            <button
+              type="submit"
+              class="peer-dm-send-btn"
+              disabled={s.isLoading || !draft.trim()}
+            >
+              {s.isLoading ? "…" : "发送"}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
