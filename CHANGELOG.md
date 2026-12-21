@@ -6,6 +6,26 @@
 
 ---
 
+## v0.4.8（2026-12-21 — 气泡宽度/样式修复 + 输入区微调，tag `v0.4.8`）
+
+v0.4.7 试用反馈（纯 CSS，0 改逻辑）：
+
+- **用户气泡竖排 bug** — 根因：`.message-content { width: fit-content }` 的
+  containing block 是 `.message.user`（其 cross-size 也是 fit-content），
+  Chromium 对 cyclic 百分比 intrinsic 折叠为 **min-content** → 短消息（"你好"）
+  被按单字符宽度换行、竖着排。修复：`.message.user` 给定义宽度 `width: 100%`
+  （行本身透明、子元素仍右对齐，气泡仍是 shrink-to-fit）→ fit-content 按行宽
+  正常解析。**主聊天同样受益**（同一套 CSS）。
+- **气泡样式** — 尾角从 `border-bottom-left-radius: 4px` 改
+  `border-bottom-right-radius: 4px`（用户气泡在右侧，尾巴朝右/iMessage 风格）；
+  用户气泡加 `--shadow-sm`。
+- **输入区微调** — `textarea.peer-dm-textarea:hover` 描边加深（`--border-strong`）；
+  `.peer-dm-send-btn` 加阴影 + `:focus-visible` ring。
+- **`[agent did not reply in time]` 说明（非模型超时）** — 12-21 13:32–13:43
+  实证：A2A 面 approval 无应答 → terminal 等 300.36s BLOCKED、execute_code 再
+  300.03s BLOCKED，整轮 630.7s > `A2A_REPLY_TIMEOUT` 300s → 返回该文案。
+  需 agent-cn 侧按方案 b（非交互面快速拒绝）处理；单纯升超时无效。
+
 ## v0.4.7（2026-12-19 — Peer DM / 长 turn 代理超时修复，tag `v0.4.7`）
 
 修复"Peer DM 发消息报 `无法连接 Peer … error sending request for url`"（本轮唯一

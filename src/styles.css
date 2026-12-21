@@ -1025,6 +1025,12 @@ html, body {
    * + images happens naturally — both children shrink to fit. */
   flex-direction: column;
   align-items: flex-end;
+  /* v0.4.8 — definite row width breaks the cyclic `fit-content` resolution
+   * (.message-content's width:fit-content against an indefinite parent
+   * collapsed to min-content in Chromium → short messages stacked one
+   * character per line, e.g. 你好 rendered vertically). Row is transparent
+   * and children stay right-aligned, so the bubble is still shrink-to-fit. */
+  width: 100%;
 }
 
 .message-avatar {
@@ -1054,13 +1060,15 @@ html, body {
   background: var(--user-bg);
   color: var(--user-text);
   border-radius: 14px;
-  border-bottom-left-radius: 4px;
-  /* v0.2-alpha-24 — shrink the bubble to its content + cap at 80%
-   * of the viewport so single-line messages don't span the whole
-   * chat area. fit-content inside a flex item behaves like
-   * max-content, which gives the shrink-to-fit we want. */
+  /* v0.4.8 — tail toward the right edge (user side, iMessage style);
+   * was bottom-left which pointed at the empty side of a right-aligned row. */
+  border-bottom-right-radius: 4px;
+  /* v0.4.8 — parent .message.user now has a definite width (100%), so this
+   * fit-content resolves against it instead of collapsing to min-content
+   * (v0.2-alpha-24 note kept: shrink-to-fit + 80% cap). */
   width: fit-content;
   max-width: 80%;
+  box-shadow: var(--shadow-sm);
 }
 
 .message.assistant .message-content {
@@ -4516,4 +4524,16 @@ html, body {
   background: var(--primary-soft);
   color: var(--text-secondary);
   font-size: 11px;
+}
+
+/* v0.4.8 — 输入区/发送按钮微调 */
+.peer-dm-input-wrap textarea.peer-dm-textarea:hover {
+  border-color: var(--border-strong);
+}
+.peer-dm-send-btn {
+  box-shadow: var(--shadow-sm);
+}
+.peer-dm-send-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }

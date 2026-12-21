@@ -1,11 +1,13 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-12-19 — **v0.4.7 shipped on master** (tag `v0.4.7`) —
-> `hermes_proxy_post` 超时 30s→330s（A2A SendMessage 同步等整轮回复，实测
-> 83.9s > 30s 断连）+ `hermes_proxy_post_stream` 120s→600s；v0.4.6 = Peer DM /
-> Bot Chat 全套手写样式（根因：未接 `@tailwind` 工具类全死）；首次 Peer DM
-> 报错根因 = A2A 审批缺口 → 278s BLOCKED → 300s reply timeout。
+> Updated 2026-12-21 — **v0.4.8 shipped on master** (tag `v0.4.8`) —
+> 用户气泡竖排 bug 修复（`.message-content` fit-content 循环 → Chromium
+> 折叠 min-content；`.message.user{width:100%}` 破环）+ 气泡尾角右上 + 输入区
+> 微调；v0.4.7 = `hermes_proxy_post` 30s→330s / stream 120s→600s；v0.4.6 =
+> Peer DM/Bot Chat 手写样式（未接 `@tailwind` 工具类全死）。**A2A 审批缺口
+> 12-21 实证**：每个审批等 300s、整轮 630.7s > reply timeout 300s →
+> `[agent did not reply in time]`（需 agent-cn 方案 b 快速拒绝）。
 > alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
 > 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
 > （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
@@ -22,8 +24,8 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.7** on master (tag `v0.4.7`) — Peer DM / 长 turn 代理超时修复 |
-| 上一版本 | v0.4.6（Peer DM/Bot Chat 手写样式落地） |
+| 当前版本 | **v0.4.8** on master (tag `v0.4.8`) — 气泡宽度/样式 + 输入区微调 |
+| 上一版本 | v0.4.7（Peer DM / 长 turn 代理超时修复） |
 | 下一版本 | v0.5 候选：F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环（含 A2A 面审批缺口设计） |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
