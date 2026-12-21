@@ -78,9 +78,8 @@ import { sidebarStore, mountSidebar } from './views/sidebar-mount';
 // the welcome screen to <ChatViewWithWelcome />.
 import { chatStore, chatWelcomeStore, mountChatView } from './views/chat-view-mount';
 import type { ChatViewActions } from './views/chat-view-mount';
-// v0.4.1 — peer 管理 + 视图切换 (bot-chat / peer-dm surface 接入 app 可达)
+// v0.4.1 — peer 管理 + 视图切换 (peer-dm surface 接入 app 可达; v0.5 Bot Chat 退休)
 import { mountPeersModal, peerCatalog, peersModalStore } from './views/peers/peers-modal-mount';
-import { botChatStore } from './views/bot-chat/mount';
 import { registerChatActions, initViewSwitcher, switchView } from './views/view-switch';
 // v0.2-alpha-18 — chat input form (textarea + send button + attach
 // preview + drag/drop + mic) migrated to Preact. main.ts keeps:
@@ -1498,18 +1497,9 @@ function openStatsModal(): void {
   mountChatView(chatViewActions);
   registerChatActions(chatViewActions);
 
-  // ── v0.4.1: view switcher wiring (会话 / Bot 群聊 / Peer DM) ──
+  // ── v0.4.1: view switcher wiring (会话 / Peer DM；v0.5 Bot Chat 退休) ──
   initViewSwitcher();
   document.getElementById('view-chat-btn')?.addEventListener('click', () => switchView('chat'));
-  document.getElementById('view-botchat-btn')?.addEventListener('click', () => {
-    // 进 Bot Chat 前 hydrate 房间: catalog 有记录 → 全体进房 (≤6 cap 由
-    // botChatStore.setPeers 执行); catalog 空 → 保留默认 3 mock bot
-    // (跟 v0.4.0 行为 1:1 配对)
-    if (peerCatalog.get().records.length > 0) {
-      botChatStore.setPeers(peerCatalog.toBotPeers());
-    }
-    switchView('bot-chat');
-  });
   document.getElementById('view-peerdm-btn')?.addEventListener('click', () => switchView('peer-dm'));
 
   // v0.2-alpha-19: chat view mounted + initial state fetched. Mark

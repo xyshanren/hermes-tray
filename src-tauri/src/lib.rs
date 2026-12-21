@@ -690,6 +690,58 @@ async fn hermes_proxy_post_stream(
     Ok(())
 }
 
+/// v0.5 — Peer DM 的 A2A streaming (SendStreamingMessage) 代理。
+/// 跟 `hermes_proxy_post_stream` 1:1 结构（含 UTF-8 分块安全），但事件名
+/// 走 `hermes-peer-chunk` / `hermes-peer-done`，避免与主聊天流通道串扰；
+/// timeout 600s（对齐 A2A_REPLY_TIMEOUT 300s + keepalive 余量）。
+#[tauri::command]
+async fn hermes_proxy_peer_stream(
+    url: String,
+    headers: HashMap<String, String>,
+    body: String,
+    window: tauri::Window,
+) -> Result<(), String> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(600))
+        .no_proxy()
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mut req = client.post(&url);
+    for (k, v) in &headers {
+        req = req.header(k, v);
+    }
+    let resp = req
+        .body(body)
+        .send()
+        .await
+        .map_err(|e| format!("连接失败: {}", e))?;
+    if !resp.status().is_success() {
+        return Err(format!("HTTP {}", resp.status().as_u16()));
+    }
+    let mut stream = resp.bytes_stream();
+    use futures_util::StreamExt;
+    let mut carry: Vec<u8> = Vec::with_capacity(8);
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|e| e.to_string())?;
+        carry.extend_from_slice(&bytes);
+        let valid_up_to = utf8_boundary(&carry);
+        if valid_up_to > 0 {
+            // SAFETY: utf8_boundary verifies the prefix is valid UTF-8.
+            let text = unsafe { std::str::from_utf8_unchecked(&carry[..valid_up_to]) }.to_string();
+            let _ = window.emit("hermes-peer-chunk", &text);
+            carry.drain(..valid_up_to);
+        }
+    }
+    if !carry.is_empty() {
+        let text = String::from_utf8_lossy(&carry).into_owned();
+        if !text.is_empty() {
+            let _ = window.emit("hermes-peer-chunk", &text);
+        }
+    }
+    let _ = window.emit("hermes-peer-done", ());
+    Ok(())
+}
+
 /// Find the largest byte index `n` ( ≤ len ) such that `&buf[..n]` is
 /// valid UTF-8. Returns 0 if even the first byte is malformed. Pure
 /// helper — pulled out of `hermes_proxy_post_stream` so the logic can
@@ -1777,6 +1829,7 @@ pub fn run() {
             hermes_proxy_get,
             hermes_proxy_post,
             hermes_proxy_post_stream,
+            hermes_proxy_peer_stream,
             // T-Q-S13 — Audio transcription proxy (mic → /v1/audio/transcriptions)
             hermes_proxy_transcribe,
             // S1 — Gateway status (read-only)

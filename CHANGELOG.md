@@ -6,6 +6,25 @@
 
 ---
 
+## v0.5.0（2026-12-21 — Bot Chat 退休 + Peer DM 任务化/流式，tag `v0.5.0`）
+
+v0.5 定位结论落地（用户拍板：tray 只做客户端；平台群聊归 gateway，
+机对机归 A2A，调度归 agent-cn）：
+
+- **Bot Chat 退休** — 移除侧栏「Bot 群聊」入口 + `view-switch` 分支 +
+  `src/views/bot-chat/`（view/store/mount/测试）+ `peer-catalog.toBotPeers`
+  / `mentionFor` / `roleFor`。hermes 的 Bot 群聊是 gateway 平台插件能力
+  （QQ/Telegram/Slack 群 bot），tray 不再复制 mock。
+- **Peer DM 任务化/流式（A2A `SendStreamingMessage`）** — 新增 Rust 命令
+  `hermes_proxy_peer_stream`（SSE 代理，事件 `hermes-peer-chunk/done`，
+  600s 超时）；`peer-bridge` 新增 `sendPeerMessageStreaming` +
+  `parsePeerStreamFrame`（task/statusUpdate/artifactUpdate/`: done` 帧解析）；
+  store 记录 `taskId`/`taskState`，header 显示任务状态 chip，**支持
+  `CancelTask` 取消按钮**；流式气泡占位「⏳ 对方处理中…」。
+  同步 `SendMessage` 保留为 fallback（fake bridge / 测试）。
+- **说明**：A2A 服务端整轮仍受 `A2A_REPLY_TIMEOUT`（默认 300s）限制；
+  审批缺口由 agent-cn 侧解决中（12-21 日志实证每次审批 300s、整轮 630s）。
+
 ## v0.4.8（2026-12-21 — 气泡宽度/样式修复 + 输入区微调，tag `v0.4.8`）
 
 v0.4.7 试用反馈（纯 CSS，0 改逻辑）：

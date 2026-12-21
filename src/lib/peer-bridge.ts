@@ -24,6 +24,7 @@
 //   | http | rpc | invalid-response
 
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { HermesResponse } from "../types";
 
 /** A2A v1.0 常量 (跟 protocol.py PROTOCOL_VERSION / ROLE_USER 1:1 配对) */
@@ -109,10 +110,22 @@ export interface PeerBridgeLike {
     text: string,
     contextId?: string,
   ): Promise<PeerSendResult>;
+  /** v0.5 — 有则 Peer DM 走 A2A `SendStreamingMessage`（任务化/进度/可取消） */
+  sendStream?(
+    peer: PeerEndpoint,
+    text: string,
+    contextId: string | undefined,
+    handlers: PeerStreamHandlers,
+  ): Promise<void>;
+  /** v0.5 — 取消进行中的 A2A 任务（`CancelTask`） */
+  cancel?(peer: PeerEndpoint, taskId: string): Promise<boolean>;
 }
 
 export const realPeerBridge: PeerBridgeLike = {
   send: (url, token, text, contextId) => sendPeerMessage({ url, token }, text, contextId),
+  sendStream: (peer, text, contextId, handlers) =>
+    sendPeerMessageStreaming(peer, text, contextId, handlers),
+  cancel: (peer, taskId) => cancelPeerTask(peer, taskId),
 };
 
 /** 校验 + 规范化 peer base URL (http/https only, 去尾 slash) */
@@ -416,4 +429,246 @@ export async function sendPeerMessage(
       : ctx;
   const state = isDict(payload) && isDict(payload.status) ? shortState(payload.status.state) : "";
   return { reply, contextId: replyCtx, state };
+}
+
+// ── v0.5: A2A 任务化 / 流式 (SendStreamingMessage + CancelTask) ────────────
+//
+// A2A adapter 的 message/stream 返回 SSE 帧（JSON-RPC 包的 StreamResponse）:
+//   {task:{id,contextId,status.state=submitted}}
+//   {statusUpdate:{taskId,contextId,status.state=working}}
+//   {statusUpdate:...state=completed|failed,status.message.parts[].text}
+//   {artifactUpdate:{artifact.parts[].text}}
+//   ": done"（SSE comment 结束标记）
+// 这里把帧解析成任务快照 → 进度/取消 UI。
+
+export interface PeerStreamDone {
+  state: "completed" | "failed" | "incomplete";
+  text: string;
+  contextId: string;
+  taskId: string | null;
+}
+
+export interface PeerStreamHandlers {
+  onTask?: (taskId: string, contextId: string) => void;
+  onStatus?: (state: string) => void;
+  onDone: (done: PeerStreamDone) => void;
+}
+
+export interface PeerStreamFrame {
+  taskId?: string;
+  contextId?: string;
+  state?: string;
+  text?: string;
+  failed?: boolean;
+  done?: boolean;
+}
+
+/** 解析一个 SSE frame → 任务快照（纯函数，单测入口）。 */
+export function parsePeerStreamFrame(frame: string): PeerStreamFrame | null {
+  let result: PeerStreamFrame | null = null;
+  const merge = (part: PeerStreamFrame): void => {
+    result = { ...(result ?? {}), ...part };
+  };
+  for (const rawLine of frame.split("\n")) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.startsWith(":") && line.includes("done")) {
+      merge({ done: true });
+      continue;
+    }
+    if (!line.startsWith("data:")) continue;
+    const data = line.slice(5).trim();
+    if (!data) continue;
+    let json: unknown;
+    try {
+      json = JSON.parse(data);
+    } catch {
+      continue;
+    }
+    const payload = isDict(json) && isDict(json.result) ? json.result : json;
+    if (!isDict(payload)) continue;
+    if (isDict(payload.task)) {
+      const t = payload.task;
+      const taskId = typeof t.id === "string" ? t.id : undefined;
+      const contextId = typeof t.contextId === "string" ? t.contextId : undefined;
+      const st =
+        isDict(t.status) && typeof t.status.state === "string"
+          ? shortState(t.status.state)
+          : undefined;
+      merge({ taskId, contextId, state: st });
+    }
+    if (isDict(payload.statusUpdate)) {
+      const su = payload.statusUpdate;
+      const taskId = typeof su.taskId === "string" ? su.taskId : undefined;
+      const contextId = typeof su.contextId === "string" ? su.contextId : undefined;
+      const status = isDict(su.status) ? su.status : null;
+      const st =
+        status && typeof status.state === "string" ? shortState(status.state) : undefined;
+      const text = status ? partsText(status.message) : "";
+      const failed = st === "failed" || st === "rejected" || st === "canceled";
+      merge({
+        taskId,
+        contextId,
+        state: st,
+        ...(text ? { text } : {}),
+        ...(failed ? { failed: true } : {}),
+      });
+    }
+    if (isDict(payload.artifactUpdate)) {
+      const au = payload.artifactUpdate;
+      const contextId = typeof au.contextId === "string" ? au.contextId : undefined;
+      const text = partsText(au.artifact);
+      merge({ contextId, ...(text ? { text } : {}) });
+    }
+  }
+  return result;
+}
+
+/**
+ * v0.5 — 走 A2A `SendStreamingMessage`（SSE）发消息：先拿 taskId → working →
+ * terminal。跟同步 `sendPeerMessage` 同一 message 载荷，只是方法名不同。
+ */
+export async function sendPeerMessageStreaming(
+  peer: PeerEndpoint,
+  text: string,
+  contextId: string | undefined,
+  handlers: PeerStreamHandlers,
+): Promise<void> {
+  const base = normalizePeerUrl(peer.url);
+  const trimmed = text.trim();
+  if (!trimmed) throw new PeerBridgeError("invalid-request", "消息内容不能为空。");
+
+  let card: Record<string, unknown> | null = null;
+  try {
+    card = await fetchCard(base, peer.token);
+  } catch {
+    card = null;
+  }
+
+  const ctx = (contextId ?? "").trim() || `ctx-${randomHex(32)}`;
+  const tenant = tenantOf(card);
+  const body = {
+    jsonrpc: "2.0",
+    id: `task-${randomHex(16)}`,
+    method: "SendStreamingMessage",
+    params: {
+      message: textMessage(trimmed, ctx),
+      ...(tenant ? { tenant } : {}),
+    },
+  };
+
+  let buffer = "";
+  let taskId: string | null = null;
+  let lastCtx = ctx;
+  let state = "";
+  let terminalText = "";
+  let artifactText = "";
+  let finished = false;
+  let cleaned = false;
+
+  const handle = (chunk: string): void => {
+    buffer += chunk;
+    let sep = buffer.indexOf("\n\n");
+    while (sep >= 0) {
+      const frame = buffer.slice(0, sep);
+      buffer = buffer.slice(sep + 2);
+      const parsed = parsePeerStreamFrame(frame);
+      if (parsed) {
+        if (parsed.taskId) {
+          taskId = parsed.taskId;
+          handlers.onTask?.(parsed.taskId, parsed.contextId ?? lastCtx);
+        }
+        if (parsed.contextId) lastCtx = parsed.contextId;
+        if (parsed.state) {
+          state = parsed.state;
+          handlers.onStatus?.(parsed.state);
+        }
+        if (parsed.text) {
+          if (parsed.state === "completed" || parsed.state === "failed") terminalText = parsed.text;
+          else if (!parsed.state) artifactText += parsed.text;
+        }
+        if (parsed.done) finished = true;
+      }
+      sep = buffer.indexOf("\n\n");
+    }
+  };
+
+  const finish = (): void => {
+    if (finished) return;
+    finished = true;
+    const text = terminalText || artifactText;
+    const doneState: PeerStreamDone["state"] =
+      state === "completed"
+        ? "completed"
+        : state === "failed" || state === "rejected" || state === "canceled"
+          ? "failed"
+          : "incomplete";
+    handlers.onDone({ state: doneState, text, contextId: lastCtx, taskId });
+  };
+
+  let unsubChunk: (() => void) | null = null;
+  let unsubDone: (() => void) | null = null;
+  const cleanup = (): void => {
+    if (cleaned) return;
+    cleaned = true;
+    unsubChunk?.();
+    unsubDone?.();
+  };
+
+  unsubChunk = await listen<string>("hermes-peer-chunk", (event) => handle(event.payload));
+  unsubDone = await listen("hermes-peer-done", () => {
+    finish();
+    cleanup();
+  });
+
+  try {
+    await invoke("hermes_proxy_peer_stream", {
+      url: rpcUrlOf(base, card),
+      headers: { "Content-Type": "application/json", ...authHeaders(peer.token) },
+      body: JSON.stringify(body),
+    });
+    // done 事件可能排在 invoke promise 之后 — 兜底一拍后收尾
+    setTimeout(() => {
+      finish();
+      cleanup();
+    }, 50);
+  } catch (e) {
+    finished = true;
+    handlers.onDone({
+      state: "failed",
+      text: e instanceof Error ? e.message : String(e),
+      contextId: lastCtx,
+      taskId,
+    });
+    cleanup();
+  }
+}
+
+/** v0.5 — 取消进行中的任务（`CancelTask`，非流式 JSON-RPC，快速返回）。 */
+export async function cancelPeerTask(peer: PeerEndpoint, taskId: string): Promise<boolean> {
+  const base = normalizePeerUrl(peer.url);
+  let card: Record<string, unknown> | null = null;
+  try {
+    card = await fetchCard(base, peer.token);
+  } catch {
+    card = null;
+  }
+  const body = {
+    jsonrpc: "2.0",
+    id: `task-${randomHex(16)}`,
+    method: "CancelTask",
+    params: { taskId },
+  };
+  try {
+    const res = await transport.post(
+      rpcUrlOf(base, card),
+      { "Content-Type": "application/json", ...authHeaders(peer.token) },
+      JSON.stringify(body),
+    );
+    if (!res.ok) return false;
+    const parsed = JSON.parse(res.body) as { error?: unknown };
+    return !parsed.error;
+  } catch {
+    return false;
+  }
 }

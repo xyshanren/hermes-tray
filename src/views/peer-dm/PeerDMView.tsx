@@ -52,10 +52,28 @@ function StreamingBubbleView({ content }: { content: string }) {
       <div class="message-avatar">🤖</div>
       <div
         class="message-content"
-        dangerouslySetInnerHTML={{ __html: formatMessage(content || "...") }}
+        dangerouslySetInnerHTML={{ __html: formatMessage(content || "⏳ 对方处理中…") }}
       />
     </div>
   );
+}
+
+/** v0.5 — A2A 任务状态 → 中文标签（header chip 用） */
+function taskStateLabel(state: string): string {
+  switch (state) {
+    case "submitted":
+      return "已提交";
+    case "working":
+      return "对方处理中…";
+    case "completed":
+      return "已完成";
+    case "failed":
+      return "失败";
+    case "canceled":
+      return "已取消";
+    default:
+      return state;
+  }
 }
 
 export function PeerDMView() {
@@ -178,9 +196,23 @@ export function PeerDMView() {
           </div>
         </div>
         <div class="peer-dm-header-actions">
-          {s.hasPersistedHistory && (
+          {s.streaming && s.taskState ? (
+            <span class="peer-dm-history-badge" data-testid="peer-dm-task-state">
+              {taskStateLabel(s.taskState)}
+            </span>
+          ) : null}
+          {s.hasPersistedHistory && !s.streaming && (
             <span class="peer-dm-history-badge">history</span>
           )}
+          {s.streaming && s.taskId ? (
+            <button
+              type="button"
+              class="peer-dm-switch-btn"
+              onClick={() => void peerDMStore.cancelActiveTask(realPeerBridge)}
+            >
+              取消
+            </button>
+          ) : null}
           <button
             type="button"
             class="peer-dm-switch-btn"

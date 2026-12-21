@@ -1,4 +1,4 @@
-# Hermes Tray — Roadmap (v0.4.8 shipped → v0.5 规划中)
+# Hermes Tray — Roadmap (v0.5.0 shipped → v0.5.x 规划中)
 
 > **长尾问题 (2026-10-23 记录)**
 >
@@ -152,6 +152,29 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 | G | **A2A 面 approval 缺口（12-19 首次 Peer DM 报错根因）** | 实证：`agent.log.1` 08:25:46 `Approval prompt handed to gateway notifier ... session=agent:main:a2a:dm:ctx-f6e42b…, surface=gateway` → A2A 面无人应答审批 → 278.86s 超时 `BLOCKED: Command timed out without user response` → 撞上 `A2A_REPLY_TIMEOUT` 默认 300s → task 标 `TASK_STATE_FAILED` `[agent did not reply in time]`（`a2a_conversations/ctx-f6e42b…jsonl` + `a2a_audit.jsonl` 佐证）。**方向**：a) A2A 面提供审批通道（tray 能回执）或 b) 非交互面快速拒绝/明确报错（别拖 300s）；tray 侧 v0.5 的 SSE approval 闭环只覆盖 `/v1` 主聊天，A2A 面需跨项目另设计。另：同轮 `auxiliary_client` 回退到本地 llamacpp MiniCPM5-1B-Q4_K_M（127.0.0.1:49863/8080）→ 本地模型加载 ≈ GPU +4G 的来源 | v0.5 设计输入（待裁定） |
 
 **待用户令**：v0.4.2 + v0.4.3 小步（A/C/E 已实施）commit + tag + MSI；B 的 app 侧 smoke 手动；F 挂载点决定。
+
+---
+
+## v0.5 规划（2026-12-21 定位结论，用户拍板）
+
+> 用户核对 hermes 语义后拍板：**tray 只做客户端**。平台群聊（QQ/Telegram/
+> Slack/Discord 群 bot）归 gateway 平台插件；机对机通信（DM / 任务 / 房间）
+> 归 A2A + hosted rooms；调度/无人值守归 agent-cn（cron deliver=a2a / push）。
+> 能力面已核实（agent-cn `635dc0210d`）：A2A adapter 支持 `SendMessage` /
+> `SendStreamingMessage` / `GetTask` / `ListTasks` / `CancelTask` /
+> `SubscribeToTask` / push config（`adapter.py:47`）；`a2a_orchestrate`
+> （capability fan-out `all`/`first`/`best`）；hosted rooms
+> （`gateway/hosted_room_*` + api_server `/v1/room-members/*` with
+> `hermesroom` bearer）；cron `deliver=a2a`（`A2A_HOME_CHANNEL`）。
+
+| # | 项 | 结论 | 归属 |
+|---|---|---|---|
+| H | **Bot Chat 退休** | tray 的 "Bot 群聊" 与 hermes 平台群 bot 语义不符（只是向 catalog peer 发消息的 mock）→ **移除 surface + 删除代码/测试**；群组 bot 交回 gateway 平台插件（文档引导） | ✅ 本版执行（2026-12-21） |
+| I | **Peer DM 任务化/流式** | 现状只用同步 `SendMessage`（300s 内无进度、不可取消）。改 `SendStreamingMessage`（SSE：task submitted → statusUpdate working → terminal，带 keepalive）+ `CancelTask`；UI 显示"对方处理中"+ 取消按钮。注意：服务端整轮仍受 `A2A_REPLY_TIMEOUT` 300s 限制（真长任务需 agent-cn 侧配合） | **v0.5 第一步（本版执行）** |
+| J | 多 peer 编排 UI（orchestrate 风格） | 选 N 个 peer + capability，`all`/`first`/`best` 三模式，按 peer 分列汇总（对应 agent 侧 `a2a_orchestrate`） | v0.5.x 候选 |
+| K | hosted rooms 接入（多 agent 房间） | 需先与 agent-cn 确认 CN 分支房间 API 的开放面/权限模型，之后 tray 做房间列表/加入/发言 | v0.5.x 预研（跨项目） |
+| L | 无人值守观测面（cron deliver=a2a 记录） | 执行/调度留在 agent-cn；tray 可选做"任务/投递记录"面板（读 `ListTasks`/push） | v0.5.x 候选（低优先） |
+| D | protected files approval 真闭环 | 仍为 v0.5 主菜（`/v1` SSE `approval.request` + `POST /v1/runs/{id}/approval`）；A2A 面审批缺口由 agent-cn 侧解决（用户已在着手） | v0.5 主菜 |
 
 ---
 

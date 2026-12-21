@@ -18,7 +18,7 @@
 
 import { getConfig, setConfig } from "../../lib/db-config";
 import { normalizePeerUrl } from "../../lib/peer-bridge";
-import type { BotPeer } from "../bot-chat/bot-chat-store";
+// v0.5 — Bot Chat 退休后移除 BotPeer / toBotPeers / mentionFor / roleFor。
 
 export const PEER_ENDPOINTS_CONFIG_KEY = "peer_endpoints";
 
@@ -58,28 +58,6 @@ function persist(): void {
 
 function recordById(id: string): PeerRecord | undefined {
   return state.records.find((r) => r.id === id);
-}
-
-/** @mention 名字必须喂得进 bot-chat 的 /@(\w+)/ 路由 regex → 归一到
- *  [a-z0-9_] (跟 bot-chat-store.parseMentionsFromText 1:1 配对) */
-export function mentionFor(name: string): string {
-  const m = name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return m || "peer";
-}
-
-/** Bot role 推断 (researcher/coder/tester 关键词, 其余 general — 跟
- *  bot-chat 默认 3 bot 命名 1:1 配对) */
-export function roleFor(name: string): BotPeer["role"] {
-  const lower = name.toLowerCase();
-  if (lower.includes("research") || lower.includes("研究")) return "researcher";
-  if (lower.includes("coder") || lower.includes("code") || lower.includes("编程"))
-    return "coder";
-  if (lower.includes("test") || lower.includes("测试")) return "tester";
-  return "general";
 }
 
 export const peerCatalog = {
@@ -184,19 +162,6 @@ export const peerCatalog = {
     state = { ...state, records: state.records.filter((r) => r.id !== id) };
     notify();
     persist();
-  },
-
-  /** Bot Chat 房间映射: catalog 全体 → BotPeer[] (≤6 cap 由 botChatStore
-   *  setPeers 执行, 这里不重复裁) */
-  toBotPeers(): BotPeer[] {
-    return state.records.map((r) => ({
-      id: r.id,
-      mention: mentionFor(r.name),
-      name: r.name,
-      role: roleFor(r.name),
-      url: r.url,
-      ...(r.token ? { token: r.token } : {}),
-    }));
   },
 
   /** Peer DM 映射: 单选 1 条 → peerDMStore.setPeer 形状 (gateway = url) */

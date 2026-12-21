@@ -51,6 +51,10 @@ export interface PeerDMState {
   /** A2A contextId 续聊标识 (跟 a2a_call context_id 1:1 配对, bridge 回包
    *  后写入; mock 路径 0 触碰) */
   contextId: string | null;
+  /** v0.5: 进行中的 A2A taskId (SendStreamingMessage 首帧) — CancelTask 用 */
+  taskId: string | null;
+  /** v0.5: 最近任务状态 (submitted / working / completed / failed / canceled) */
+  taskState: string | null;
 }
 
 export interface PeerDMMessage {
@@ -81,6 +85,8 @@ let state: PeerDMState = {
   error: null,
   hasPersistedHistory: false,
   contextId: null,
+  taskId: null,
+  taskState: null,
 };
 
 const listeners = new Set<(state: PeerDMState) => void>();
@@ -113,7 +119,17 @@ export const peerDMStore = {
    * 的 peer 被删除后自愈。 */
   clearPeer(): void {
     if (!state.peer) return;
-    state = { ...state, peer: null, messages: [], streaming: null, error: null, contextId: null };
+    state = {
+      ...state,
+      peer: null,
+      messages: [],
+      streaming: null,
+      isLoading: false,
+      error: null,
+      contextId: null,
+      taskId: null,
+      taskState: null,
+    };
     notify();
   },
 
@@ -137,6 +153,8 @@ export const peerDMStore = {
       hasPersistedHistory: messages.length > 0,
       contextId: saved?.contextId ?? null,
       error: saved?.error ?? null,
+      taskId: null,
+      taskState: null,
     };
     notify();
   },
@@ -171,6 +189,8 @@ export const peerDMStore = {
       ...state,
       streaming: { content: "", startedAt: Date.now() },
       isLoading: true,
+      taskId: null,
+      taskState: "submitted",
     };
     notify();
   },
@@ -229,6 +249,69 @@ export const peerDMStore = {
     if (!peer || !peer.gateway) return false;
     if (!this.addUserMessage(content)) return false;
     this.startPeerStream();
+
+    const endpoint = { url: peer.gateway, token: peer.token };
+
+    // v0.5 — 流式（任务化）优先：拿到 taskId 即可 CancelTask，working 状态
+    // 可见；terminal 帧带回复。fake bridge 没有 sendStream → 走同步 fallback。
+    if (bridge.sendStream) {
+      let settled = false;
+      const settle = (fn: () => void): void => {
+        if (settled) return;
+        settled = true;
+        fn();
+      };
+      try {
+        await bridge.sendStream(endpoint, content, state.contextId ?? undefined, {
+          onTask: (taskId, ctx) => {
+            state = { ...state, taskId, contextId: ctx || state.contextId };
+            notify();
+          },
+          onStatus: (st) => {
+            state = { ...state, taskState: st };
+            notify();
+          },
+          onDone: (done) => {
+            settle(() => {
+              if (done.state === "completed") {
+                if (done.text) this.appendPeerChunk(done.text);
+                this.finishPeerStream();
+                state = {
+                  ...state,
+                  contextId: done.contextId || state.contextId,
+                  taskId: null,
+                  taskState: "completed",
+                  error: null,
+                };
+                persist();
+                notify();
+              } else {
+                this.abortPeerStream();
+                state = { ...state, taskId: null, taskState: done.state };
+                this.setError(
+                  done.text ||
+                    (done.state === "incomplete"
+                      ? "对端流式响应中断（未收到完成状态）。"
+                      : "Peer 拒绝了任务。"),
+                );
+              }
+            });
+          },
+        });
+      } catch (e) {
+        settle(() => {
+          this.abortPeerStream();
+          this.setError(peerBridgeErrorText(e));
+        });
+      }
+      if (!settled) {
+        this.abortPeerStream();
+        this.setError("对端流式响应异常结束。");
+      }
+      return true;
+    }
+
+    // 同步 fallback（v0.4.1 行为）
     try {
       const res = await bridge.send(peer.gateway, peer.token, content, state.contextId ?? undefined);
       if (res.reply) this.appendPeerChunk(res.reply);
@@ -236,6 +319,8 @@ export const peerDMStore = {
       state = {
         ...state,
         contextId: res.contextId ?? state.contextId,
+        taskId: null,
+        taskState: "completed",
         error: null,
       };
       persist();
@@ -246,6 +331,20 @@ export const peerDMStore = {
       this.setError(peerBridgeErrorText(e));
       return true;
     }
+  },
+
+  /** v0.5 — 取消进行中的 A2A 任务（CancelTask）；无 task / 不支持时 no-op */
+  async cancelActiveTask(bridge: PeerBridgeLike): Promise<void> {
+    const peer = state.peer;
+    const taskId = state.taskId;
+    if (!peer || !taskId || !bridge.cancel) return;
+    const ok = await bridge.cancel({ url: peer.gateway, token: peer.token }, taskId);
+    if (!ok) {
+      this.setError("取消失败：对端未确认。");
+      return;
+    }
+    state = { ...state, taskState: "canceled", taskId: null };
+    notify();
   },
 
   setError(message: string | null): void {
@@ -265,6 +364,8 @@ export const peerDMStore = {
       error: null,
       hasPersistedHistory: false,
       contextId: null,
+      taskId: null,
+      taskState: null,
     };
     notify();
   },

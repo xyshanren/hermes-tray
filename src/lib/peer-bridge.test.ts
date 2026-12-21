@@ -16,6 +16,7 @@ import {
   discoverAgent,
   sendPeerMessage,
   normalizePeerUrl,
+  parsePeerStreamFrame,
   peerBridgeErrorText,
   PeerBridgeError,
   __setTransportForTests,
@@ -274,5 +275,87 @@ describe("peerBridgeErrorText (v0.4.3 勘误 — K-72 恢复注记)", () => {
   it("非 PeerBridgeError → 原样 message", () => {
     expect(peerBridgeErrorText(new Error("plain boom"))).toBe("plain boom");
     expect(peerBridgeErrorText("raw string")).toBe("raw string");
+  });
+});
+
+describe("parsePeerStreamFrame (v0.5 A2A 流式帧)", () => {
+  const wrap = (payload: object): string =>
+    `data: ${JSON.stringify({ jsonrpc: "2.0", id: "1", result: payload })}`;
+
+  it("task 帧 → taskId/contextId/submitted", () => {
+    const frame = wrap({
+      task: {
+        id: "task-1",
+        contextId: "ctx-1",
+        status: { state: "TASK_STATE_SUBMITTED", timestamp: "2026-12-21T00:00:00Z" },
+      },
+    });
+    expect(parsePeerStreamFrame(frame)).toMatchObject({
+      taskId: "task-1",
+      contextId: "ctx-1",
+      state: "submitted",
+    });
+  });
+
+  it("statusUpdate working → state working (无文本)", () => {
+    const out = parsePeerStreamFrame(
+      wrap({
+        statusUpdate: {
+          taskId: "task-1",
+          contextId: "ctx-1",
+          status: { state: "TASK_STATE_WORKING" },
+        },
+      }),
+    );
+    expect(out).toMatchObject({ taskId: "task-1", contextId: "ctx-1", state: "working" });
+    expect(out?.text).toBeUndefined();
+  });
+
+  it("statusUpdate completed → state + message parts 文本", () => {
+    const out = parsePeerStreamFrame(
+      wrap({
+        statusUpdate: {
+          taskId: "task-1",
+          contextId: "ctx-1",
+          status: {
+            state: "TASK_STATE_COMPLETED",
+            message: { role: "ROLE_AGENT", parts: [{ text: "done!" }] },
+          },
+        },
+      }),
+    );
+    expect(out).toMatchObject({ state: "completed", text: "done!" });
+  });
+
+  it("statusUpdate failed → failed 标记", () => {
+    const out = parsePeerStreamFrame(
+      wrap({
+        statusUpdate: {
+          taskId: "t",
+          contextId: "c",
+          status: { state: "TASK_STATE_FAILED", message: { parts: [{ text: "boom" }] } },
+        },
+      }),
+    );
+    expect(out).toMatchObject({ state: "failed", failed: true, text: "boom" });
+  });
+
+  it("artifactUpdate → artifact parts 文本", () => {
+    const out = parsePeerStreamFrame(
+      wrap({
+        artifactUpdate: {
+          taskId: "t",
+          contextId: "c",
+          artifact: { artifactId: "a", parts: [{ text: "chunk" }] },
+        },
+      }),
+    );
+    expect(out).toMatchObject({ contextId: "c", text: "chunk" });
+  });
+
+  it(": done 注释帧 → done 标记; 畸形帧 → null", () => {
+    expect(parsePeerStreamFrame(": done")).toEqual({ done: true });
+    expect(parsePeerStreamFrame("data: not-json")).toBeNull();
+    expect(parsePeerStreamFrame("")).toBeNull();
   });
 });

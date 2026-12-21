@@ -21,14 +21,14 @@
 
 import { render } from "preact";
 import { mountChatView, type ChatViewActions } from "./chat-view-mount";
-import { mountBotChatView } from "./bot-chat/mount";
 import { mountPeerDMView } from "./peer-dm/mount";
 
-export type AppView = "chat" | "bot-chat" | "peer-dm";
+// v0.5 — Bot Chat surface 退休（hermes 的 Bot 群聊是 gateway 平台侧能力，
+// tray 不复制；见 ROADMAP § v0.5 规划 H）。
+export type AppView = "chat" | "peer-dm";
 
 const BUTTON_IDS: Record<AppView, string> = {
   chat: "view-chat-btn",
-  "bot-chat": "view-botchat-btn",
   "peer-dm": "view-peerdm-btn",
 };
 
@@ -67,8 +67,6 @@ export function switchView(view: AppView): void {
   render(null, root);
   if (view === "chat") {
     mountChatView(chatActions);
-  } else if (view === "bot-chat") {
-    mountBotChatView();
   } else {
     mountPeerDMView();
   }

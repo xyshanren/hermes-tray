@@ -1,21 +1,22 @@
 # Hermes Chat (hermes-tray) — Agent Memory
 
 > Project memory for hermes-tray. Read this first before touching any file.
-> Updated 2026-12-21 — **v0.4.8 shipped on master** (tag `v0.4.8`) —
-> 用户气泡竖排 bug 修复（`.message-content` fit-content 循环 → Chromium
-> 折叠 min-content；`.message.user{width:100%}` 破环）+ 气泡尾角右上 + 输入区
-> 微调；v0.4.7 = `hermes_proxy_post` 30s→330s / stream 120s→600s；v0.4.6 =
-> Peer DM/Bot Chat 手写样式（未接 `@tailwind` 工具类全死）。**A2A 审批缺口
-> 12-21 实证**：每个审批等 300s、整轮 630.7s > reply timeout 300s →
-> `[agent did not reply in time]`（需 agent-cn 方案 b 快速拒绝）。
+> Updated 2026-12-21 — **v0.5.0 shipped on master** (tag `v0.5.0`) —
+> **Bot Chat 退休**（平台群 bot 归 gateway，tray 只做客户端）+ **Peer DM
+> 任务化/流式**（A2A `SendStreamingMessage` SSE + `CancelTask` + 任务状态 chip；
+> Rust 新命令 `hermes_proxy_peer_stream`）。v0.4.8 = 气泡竖排 bug 修复 +
+> 气泡/输入样式；v0.4.7 = `hermes_proxy_post` 30s→330s / stream 120s→600s；
+> v0.4.6 = Peer DM/Bot Chat 手写样式（未接 `@tailwind` 工具类全死）。
+> **A2A 审批缺口**（每次审批 300s、整轮 630s > reply timeout 300s →
+> `[agent did not reply in time]`）由 agent-cn 侧解决中。
 > alpha-41 peer IPC bridge + alpha-42 peer 管理 UI /
 > 侧栏视图切换正式随包发布；P10 碎图真根因 = 安全修复落在死模块
 > （教训⑤，活管线在 `lib/chat-formatters.ts`）；备份恢复自动刷新。
-> **Next**: v0.5 候选 — **B app 侧 smoke 已通过**（12-13，peer DM 真 A2A 连通，
-> TASK_STATE_COMPLETED + stats routing 验证）；F training tier warning 挂载点
-> 待设计裁定（教训⑤：catalog 同步只落 helper 层）；v0.5 主菜 = **protected
-> files approval 真闭环**（SSE approval.request + `POST /v1/runs/{id}/approval`
-> 面已就绪）；下次三周跨项目检查 ≈ 12-20。
+> **Next**: v0.5.x 候选（见 ROADMAP § v0.5 规划）— **D protected files
+> approval 真闭环**（`/v1` SSE `approval.request` + `POST /v1/runs/{id}/approval`
+> 面已就绪，主菜）；J 多 peer orchestrate UI（all/first/best）；K hosted rooms
+> 预研（需跨项目确认）；L 无人值守观测面（低优先）。F training tier warning
+> 挂载点仍待裁定。下次三周跨项目检查 ≈ 2026-12-20 已过 → 尽快补一次。
 
 ---
 
@@ -24,8 +25,8 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.4.8** on master (tag `v0.4.8`) — 气泡宽度/样式 + 输入区微调 |
-| 上一版本 | v0.4.7（Peer DM / 长 turn 代理超时修复） |
+| 当前版本 | **v0.5.0** on master (tag `v0.5.0`) — Bot Chat 退休 + Peer DM 任务化/流式 |
+| 上一版本 | v0.4.8（气泡宽度/样式 + 输入区微调） |
 | 下一版本 | v0.5 候选：F training warning 挂载点待裁定；v0.5 主菜 = approval 真闭环（含 A2A 面审批缺口设计） |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |

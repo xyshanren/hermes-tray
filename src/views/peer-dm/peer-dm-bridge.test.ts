@@ -11,8 +11,12 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import { peerDMStore } from "./peer-dm-store";
-import { botChatStore } from "../bot-chat/bot-chat-store";
-import type { PeerBridgeLike, PeerSendResult } from "../../lib/peer-bridge";
+import type {
+  PeerBridgeLike,
+  PeerEndpoint,
+  PeerSendResult,
+  PeerStreamHandlers,
+} from "../../lib/peer-bridge";
 
 function fakeBridge(
   impl: (url: string, token: string | undefined, text: string, ctx?: string) => Promise<PeerSendResult>,
@@ -29,7 +33,6 @@ function fakeBridge(
 
 beforeEach(() => {
   peerDMStore.__resetForTests();
-  botChatStore.__resetForTests();
 });
 
 describe("peerDMStore.sendViaBridge", () => {
@@ -111,64 +114,93 @@ describe("peerDMStore.sendViaBridge", () => {
   });
 });
 
-describe("botChatStore.trySendViaBridge", () => {
-  it("routes via mention to url-configured bot and records per-bot contextId", async () => {
-    botChatStore.setPeers([
-      { id: "researcher", mention: "researcher", name: "Researcher", role: "researcher" },
-      {
-        id: "coder",
-        mention: "coder",
-        name: "Coder",
-        role: "coder",
-        url: "http://10.0.0.2:9999",
-      },
-    ]);
-    const bridge = fakeBridge(async () => ({
-      reply: "coder reply",
-      contextId: "ctx-coder-1",
-      state: "completed",
-    }));
+// v0.5 — botChatStore.trySendViaBridge describe 随 Bot Chat surface 退休移除。
 
-    const handled = await botChatStore.trySendViaBridge("@coder 帮我修 bug", bridge);
-    expect(handled).toBe(true);
-    expect(bridge.calls[0].url).toBe("http://10.0.0.2:9999");
-    expect(bridge.calls[0].text).toBe("@coder 帮我修 bug");
+describe("peerDMStore 流式任务化 (v0.5 SendStreamingMessage)", () => {
+  function streamBridge(kind: "ok" | "fail"): PeerBridgeLike {
+    return {
+      send: vi.fn(async () => ({ reply: "", contextId: "", state: "" })),
+      sendStream: vi.fn(
+        async (
+          _peer: PeerEndpoint,
+          _text: string,
+          _ctx: string | undefined,
+          handlers: PeerStreamHandlers,
+        ) => {
+          handlers.onTask?.("task-9", "ctx-9");
+          handlers.onStatus?.("working");
+        if (kind === "ok") {
+          handlers.onDone({ state: "completed", text: "stream reply", contextId: "ctx-9", taskId: "task-9" });
+        } else {
+          handlers.onDone({ state: "failed", text: "boom", contextId: "ctx-9", taskId: "task-9" });
+        }
+      }),
+      cancel: vi.fn(async () => true),
+    };
+  }
 
-    const s = botChatStore.get();
+  it("completed: 追加回复 + contextId/taskState 落定", async () => {
+    peerDMStore.setPeer({ id: "p", name: "P", gateway: "http://p" });
+    const bridge = streamBridge("ok");
+    await peerDMStore.sendViaBridge("hi", bridge);
+    const s = peerDMStore.get();
     expect(s.messages.map((m) => [m.from, m.content])).toEqual([
-      ["user", "@coder 帮我修 bug"],
-      ["coder", "coder reply"],
+      ["user", "hi"],
+      ["peer", "stream reply"],
     ]);
-    expect(s.contextIds.coder).toBe("ctx-coder-1");
-
-    // 第二轮 @coder: contextId 续聊
-    await botChatStore.trySendViaBridge("@coder 再来", bridge);
-    expect(bridge.calls[1].ctx).toBe("ctx-coder-1");
-  });
-
-  it("returns false when routed bot has no url (mock fallback, 0 状态突变)", async () => {
-    const bridge = fakeBridge(async () => ({ reply: "x", contextId: "", state: "" }));
-    // 默认 3 bot 0 url; @coder 路由到 coder 但无 url → false
-    expect(await botChatStore.trySendViaBridge("@coder hi", bridge)).toBe(false);
-    expect(botChatStore.get().messages).toEqual([]);
-    expect(botChatStore.get().streaming).toBeNull();
-    expect(bridge.calls).toHaveLength(0);
-  });
-
-  it("on failure: aborts stream + sets error, user msg retained", async () => {
-    botChatStore.setPeers([
-      { id: "coder", mention: "coder", name: "Coder", role: "coder", url: "http://p" },
-    ]);
-    const bridge = fakeBridge(async () => {
-      throw new Error("调用 'http://p' 失败 — HTTP 500。");
-    });
-    const handled = await botChatStore.trySendViaBridge("@coder hi", bridge);
-    expect(handled).toBe(true);
-    const s = botChatStore.get();
-    expect(s.messages).toHaveLength(1);
-    expect(s.messages[0].from).toBe("user");
+    expect(s.contextId).toBe("ctx-9");
+    expect(s.taskState).toBe("completed");
+    expect(s.taskId).toBeNull();
     expect(s.streaming).toBeNull();
     expect(s.isLoading).toBe(false);
-    expect(s.error).toContain("500");
+  });
+
+  it("failed: user 消息保留 + error 文案 + streaming 结束", async () => {
+    peerDMStore.setPeer({ id: "p", name: "P", gateway: "http://p" });
+    const bridge = streamBridge("fail");
+    await peerDMStore.sendViaBridge("hi", bridge);
+    const s = peerDMStore.get();
+    expect(s.messages).toHaveLength(1);
+    expect(s.messages[0].from).toBe("user");
+    expect(s.error).toContain("boom");
+    expect(s.streaming).toBeNull();
+    expect(s.taskState).toBe("failed");
+  });
+
+  it("cancelActiveTask → bridge.cancel(taskId) + taskState canceled", async () => {
+    peerDMStore.setPeer({ id: "p", name: "P", gateway: "http://p" });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let signalTask!: (id: string) => void;
+    const taskSeen = new Promise<string>((resolve) => {
+      signalTask = resolve;
+    });
+    const cancel = vi.fn(async () => true);
+    const bridge: PeerBridgeLike = {
+      send: vi.fn(async () => ({ reply: "", contextId: "", state: "" })),
+      sendStream: vi.fn(
+        async (
+          _peer: PeerEndpoint,
+          _text: string,
+          _ctx: string | undefined,
+          handlers: PeerStreamHandlers,
+        ) => {
+          handlers.onTask?.("task-1", "ctx-1");
+          signalTask("task-1");
+          await gate;
+          handlers.onDone({ state: "failed", text: "canceled", contextId: "ctx-1", taskId: "task-1" });
+        },
+      ),
+      cancel,
+    };
+    const sending = peerDMStore.sendViaBridge("hi", bridge);
+    expect(await taskSeen).toBe("task-1");
+    await peerDMStore.cancelActiveTask(bridge);
+    expect(cancel).toHaveBeenCalledWith({ url: "http://p", token: undefined }, "task-1");
+    expect(peerDMStore.get().taskState).toBe("canceled");
+    release();
+    await sending;
   });
 });

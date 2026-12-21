@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { peerCatalog, mentionFor, roleFor, PEER_ENDPOINTS_CONFIG_KEY } from "./peer-catalog";
+import { peerCatalog, PEER_ENDPOINTS_CONFIG_KEY } from "./peer-catalog";
 
 const mockInvoke = vi.mocked(invoke);
 
@@ -103,19 +103,9 @@ describe("peerCatalog", () => {
     expect(kv[PEER_ENDPOINTS_CONFIG_KEY]).toBe("[]");
   });
 
-  it("toBotPeers / toPeerDMPeer: mention 归一 + role 推断 + gateway=url", () => {
-    peerCatalog.add("Research Lead", "http://r");
+  it("toPeerDMPeer: gateway=url + token 1:1 映射", () => {
     peerCatalog.add("My Coder", "http://c", "tk");
-    peerCatalog.add("QA Tester", "http://t");
-    const bots = peerCatalog.toBotPeers();
-    expect(bots.map((b) => [b.mention, b.role, b.url])).toEqual([
-      ["research_lead", "researcher", "http://r"],
-      ["my_coder", "coder", "http://c"],
-      ["qa_tester", "tester", "http://t"],
-    ]);
-    expect(bots[1].token).toBe("tk");
-
-    const c = peerCatalog.get().records[1];
+    const c = peerCatalog.get().records[0];
     expect(peerCatalog.toPeerDMPeer(c.id)).toEqual({
       id: c.id,
       name: "My Coder",
@@ -123,22 +113,5 @@ describe("peerCatalog", () => {
       token: "tk",
     });
     expect(peerCatalog.toPeerDMPeer("nope")).toBeNull();
-  });
-});
-
-describe("mentionFor / roleFor", () => {
-  it("mention: 非 \\w 字符归一, 纯 CJK 归空 → peer (喂得进 /@(\\w+)/ 路由)", () => {
-    expect(mentionFor("My Coder")).toBe("my_coder");
-    expect(mentionFor("  AI-Bot#2 ")).toBe("ai_bot_2");
-    expect(mentionFor("Research 站")).toBe("research");
-    expect(mentionFor("!!!")).toBe("peer");
-    expect(mentionFor("研究员")).toBe("peer");
-  });
-
-  it("role: 关键词推断 (含中文), 其余 general", () => {
-    expect(roleFor("研究员 Research")).toBe("researcher");
-    expect(roleFor("coder-bot")).toBe("coder");
-    expect(roleFor("测试员")).toBe("tester");
-    expect(roleFor("assistant")).toBe("general");
   });
 });
