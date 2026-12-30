@@ -6,6 +6,23 @@
 
 ---
 
+## v0.5.2（2026-12-30 — 移除硬编码 dev API key（Mimosa high），tag `v0.5.2`）
+
+- **`src/lib/state.ts`** — 删除 `DEFAULT_API_KEY = "hermes-local-dev-key"` 字面量
+  （Mimosa high「硬编码凭据」；该值恰好是本机 WSL 网关的真实
+  `API_SERVER_KEY`，等同仓库泄露凭据）。默认改为空串：`boot.ts` 照旧从
+  `hermes_get_config`（`config.json` 的 `api_key`）加载真实 key。
+- **`src/lib/api.ts:authHeaders()`** — key 为空时不发 `Authorization` 头
+  （旧行为发 `Bearer `）；未配置时由网关 401 引导用户到「设置 → Gateway
+  连接」填写。
+- **测试/文档** — `state.test.ts` 断言空串；`api.test.ts` 新增空 key →
+  `{}` 用例（633 tests）；`tests/integration/conftest.py`
+  `DEFAULT_BEARER_TOKEN` 同步改空串（token 由 `GATEWAY_BEARER_TOKEN` 提供）
+  + README 两处更新。
+- **建议随发版执行**：轮换 WSL `~/.hermes/.env` 的 `API_SERVER_KEY`
+  （字面量已在仓库/历史中，按已暴露处理），重启 gateway 后在 tray 设置页
+  填一次新值。
+
 ## v0.5.1（2026-12-30 — D 服务端审批真闭环 + Peer Card URL 同源加固，tag `v0.5.1`）
 
 对齐记录 2026-12-30（agent-cn v1.1.0+cn.1）落地：

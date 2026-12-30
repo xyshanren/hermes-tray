@@ -19,9 +19,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { getGatewayUrl, getApiKey } from "./state";
 import type { HermesResponse } from "../types";
 
-/** Build Authorization headers for inline invoke() calls. */
+/** Build Authorization headers for inline invoke() calls.
+ *  v0.5.2 — key 未配置（空串）时不发 Authorization 头（默认 key 字面量已移除，
+ *  boot 从 config.json 加载；未配置时由网关 401 触发用户去设置页填写）。 */
 export function authHeaders(): Record<string, string> {
-  return { Authorization: `Bearer ${getApiKey()}` };
+  const key = getApiKey();
+  return key ? { Authorization: `Bearer ${key}` } : {};
 }
 
 /** GET `${gatewayUrl}${path}` via the Rust proxy. */

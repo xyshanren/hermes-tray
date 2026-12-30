@@ -8,9 +8,10 @@ the gateway with a ``Authorization: Bearer <key>`` header.
 Why we keep auth env-driven:
     hermes-agent-cn's ``api_server`` allows anonymous access only when
     ``API_SERVER_KEY`` is empty (see ``api_server.py::_check_auth``).
-    hermes-tray's ``src/main.ts`` hard-codes ``hermes-local-dev-key`` as
-    the default bearer token, so a real local setup almost always has
-    the gateway configured with that key.
+    hermes-tray no longer ships a default key (v0.5.2 removed the hard-coded
+    dev token; the key is loaded from the user's config.json), so the
+    integration suite takes the bearer token from ``GATEWAY_BEARER_TOKEN``
+    and otherwise sends no ``Authorization`` header.
 
 How the fixtures behave:
     * ``gateway_url``  — returns the gateway base URL (env override).
@@ -44,7 +45,9 @@ import pytest
 # ── Constants ──────────────────────────────────────────────────────────
 
 DEFAULT_GATEWAY_URL = "http://127.0.0.1:8642"
-DEFAULT_BEARER_TOKEN = "hermes-local-dev-key"  # matches src/main.ts:44
+# v0.5.2: no hard-coded bearer literal; supply GATEWAY_BEARER_TOKEN when the
+# gateway has API_SERVER_KEY set (empty = anonymous / no header).
+DEFAULT_BEARER_TOKEN = ""
 PROBE_TIMEOUT_SECONDS = 2.0
 HTTP_TIMEOUT_SECONDS = 10.0
 

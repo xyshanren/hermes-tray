@@ -108,7 +108,7 @@ test_smoke.py::test_conftest_health_helper                PASSED
 | Variable               | Default                       | Notes                                            |
 | ---------------------- | ----------------------------- | ------------------------------------------------ |
 | `GATEWAY_URL`          | `http://127.0.0.1:8642`        | Override to test against a remote gateway.       |
-| `GATEWAY_BEARER_TOKEN` | `hermes-local-dev-key`        | Matches the hard-coded token in `src/main.ts`. Set to empty string to skip sending the `Authorization` header (matches the gateway's "no API_SERVER_KEY configured" branch). |
+| `GATEWAY_BEARER_TOKEN` | *(empty)*                      | Bearer token for the gateway. Empty = send no `Authorization` header (matches the gateway's "no API_SERVER_KEY configured" branch / anonymous mode). hermes-tray itself reads the key from the user's config.json since v0.5.2 (no hard-coded default). |
 
 Examples:
 
@@ -139,8 +139,8 @@ GATEWAY_BEARER_TOKEN=my-strong-key python -m pytest -v
 The exact shapes this suite pins are documented inline in the test
 files; here's the short version for quick reference:
 
-* **Auth header**: `Authorization: Bearer hermes-local-dev-key`
-  (matches `src/main.ts:44`).
+* **Auth header**: `Authorization: Bearer <GATEWAY_BEARER_TOKEN>` when set;
+  omitted when empty (v0.5.2 removed the hard-coded dev token).
 * **Non-stream response** (`POST /v1/chat/completions`,
   `stream:false`):
   ```json

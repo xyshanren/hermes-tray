@@ -40,8 +40,8 @@ describe("state", () => {
       expect(getGatewayUrl()).toBe("http://10.0.0.1:8642");
     });
 
-    it("getApiKey returns the local dev default by default", () => {
-      expect(getApiKey()).toBe("hermes-local-dev-key");
+    it("getApiKey returns empty string by default (v0.5.2 — dev key literal removed)", () => {
+      expect(getApiKey()).toBe("");
     });
 
     it("setApiKey then getApiKey returns the set value", () => {

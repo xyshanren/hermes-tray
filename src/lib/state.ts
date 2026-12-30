@@ -14,11 +14,13 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { GatewayInfo } from "../types";
 
-const DEFAULT_API_KEY = "hermes-local-dev-key";
+// v0.5.2 — 移除硬编码 dev 默认 key（Mimosa high「硬编码凭据」）。
+// 默认空串：boot.ts 会从 hermes_get_config（config.json 的 api_key）加载真实
+// key；未配置时 authHeaders() 不发 Authorization 头（网关 401 会提示用户去
+// 设置 → Gateway 连接填写）。开发期需要默认值时用环境变量/本地配置，不写进源码。
+const DEFAULT_API_KEY = "";
 // v0.4.2 — fallback 从硬编码 WSL NAT IP (172.31.98.230, 单机一次性的地址,
-// 重启即失效且别的机器上无意义) 改为 localhost 默认端口 (Mimosa 扫描标记项;
-// 上方 DEFAULT_API_KEY 为 dev 默认值, 与 Rust 侧默认 1:1 配对, 处置另行裁定,
-// 本项不动)。
+// 重启即失效且别的机器上无意义) 改为 localhost 默认端口。
 const FALLBACK_GATEWAY_URL = "http://127.0.0.1:8642";
 
 let gatewayUrl = "";

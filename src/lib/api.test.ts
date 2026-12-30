@@ -33,6 +33,11 @@ describe("api", () => {
       setApiKey("sk-rotated");
       expect(authHeaders()).toEqual({ Authorization: "Bearer sk-rotated" });
     });
+
+    it("omits Authorization when apiKey is empty (v0.5.2 — 未配置时 0 Authorization 头)", () => {
+      setApiKey("");
+      expect(authHeaders()).toEqual({});
+    });
   });
 
   describe("hermesGet", () => {
