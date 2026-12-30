@@ -128,7 +128,8 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 - **检查节奏 — 已拍板** ✅（用户 2026-11-29 确认）：**三周一次跨项目协议面
   检查**，跟 agent-cn "三周一次上游检查"（`28f11e8014`）对齐，user 发起。
   首次基准 = 11-29 对齐记录 `hermes-agent-cn/docs/tray-protocol-alignment.md`；
-  **下次 ≈ 2026-12-20**。
+  **12-30 已补做**（agent-cn v1.1.0+cn.1，见 § v0.5 规划「12-30 对齐」）；
+  **下次 ≈ 2027-01-20**。
 - **v0.5 主菜候选（11-30 更新）** — K-5/K-6 仍 blocked（/learn /journey UI、
   artifact 文件列表 + 打开目录维持等待）；**protected files approval 已解锁为
   v0.5 候选**（见 § v0.4.3 / v0.5 候选）。
@@ -175,6 +176,19 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 | K | hosted rooms 接入（多 agent 房间） | 需先与 agent-cn 确认 CN 分支房间 API 的开放面/权限模型，之后 tray 做房间列表/加入/发言 | v0.5.x 预研（跨项目） |
 | L | 无人值守观测面（cron deliver=a2a 记录） | 执行/调度留在 agent-cn；tray 可选做"任务/投递记录"面板（读 `ListTasks`/push） | v0.5.x 候选（低优先） |
 | D | protected files approval 真闭环 | 仍为 v0.5 主菜（`/v1` SSE `approval.request` + `POST /v1/runs/{id}/approval`）；A2A 面审批缺口由 agent-cn 侧解决（用户已在着手） | v0.5 主菜 |
+| D-契约 | **12-30 对齐核实**：事件 `{run_id(=completion_id), command, description, request_id, execution_generation, choices, …}`；回执 authority 网关 body **恰好** `{request_id, execution_generation, choice}`、非 authority `{choice, request_id?}` | 5 | ✅ 解锁可开工 |
+
+### 12-30 跨项目对齐结果（agent-cn v1.1.0+cn.1；完整记录 = `hermes-agent-cn/docs/tray-protocol-alignment.md` § 2026-12-30）
+
+| 事实 | 结论 / tray 动作 |
+|---|---|
+| A2A 插件存活并加固（upstream v1.1.0 安全合入，wire 不变） | v0.5 流式解析 0 改；**tray `rpcUrlOf` 无同源校验 → v0.5.x 小修**（对齐 agent-cn `tools.py:_rpc_endpoint`）；context 归属落盘（换 token 旧 contextId 可能被拒） |
+| **D-06：A2A 审批缺口关闭**（`a2a` 并入 unattended 平台，`approvals.unattended_mode` 默认 deny 快速裁决） | **G 项关闭**，tray 零改；Peer DM 危险命令应秒回 BLOCKED（不再 300s 超时） |
+| **`/v1` 流式审批契约全量落地**（`_register_stream_approval`，completion_id 双作 run_id；authority 严格 body） | **D 解锁**：tray 解析 `approval.request` → 弹窗（`ProtectedFilesApproval` 现未挂载）→ POST 回执，`request_id`/`execution_generation` 原样回传兼容两形态 |
+| catalog 26 键零漂移；SSE 事件仍 6 类（`hermes.tool.progress` 加 `emoji`/`label`，tray 忽略多余字段兼容） | 无动作 / 可选优化 chip 文案 |
+| `/v1/capabilities` 26 endpoints（`approval_events`/`run_approval_response`/`tool_progress_events` 均 true）；`/health` version `1.1.0`；`X-Hermes-Session-Id` 连续头可用 | tray 兼容；会话连续性头为 v0.5.x 观察项 |
+| 新 `hermes peer`（`bot_peers`，api_server Bot Chat）与 tray A2A Peer DM 并存 | 命名撞车无冲突，无动作 |
+| K-5 / K-6 仍 blocked；hosted rooms `/v1/room-members/*` 5 路由仍在 | K 预研依据不变 |
 
 ---
 
