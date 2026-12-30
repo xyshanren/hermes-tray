@@ -10,12 +10,12 @@
 > **跨项目检查 12-30 已补做**（agent-cn v1.1.0+cn.1）：**A2A 审批缺口已由
 > agent-cn D-06 关闭**（`a2a` 并入 unattended 平台，default deny 快速裁决）；
 > **`/v1` 流式审批契约全量落地**（含 authority 严格 body）。
-> **v0.5.1（待发版）**：D 服务端审批真闭环已实施（`lib/approvals.ts` +
+> **v0.5.1（tag `v0.5.1`）**：D 服务端审批真闭环已实施（`lib/approvals.ts` +
 > `views/approval-modal-{store,view,mount}` + `chat-stream` 消费
 > `approval.request` + `api.ts:hermesPost`；旧 `ProtectedFilesApproval`
 > 组件删除）；Peer Card URL 同源加固已实施（`rpcUrlOf`/`tenantOf` 对齐
 > agent-cn `tools.py:_rpc_endpoint`）。632 tests / tsc 干净 / bundle 已验证。
-> **Next**: v0.5.1 bump/tag/构建（待用户令）+ 真机 smoke 审批闭环；之后
+> **Next**: 真机 smoke 审批闭环；之后
 > J 多 peer orchestrate UI；K hosted rooms 预研；L 无人值守观测面；
 > F training tier warning 挂载点仍待裁定。下次三周跨项目检查 ≈ **2027-01-20**。
 
@@ -26,9 +26,9 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.5.0** on master (tag `v0.5.0`) — Bot Chat 退休 + Peer DM 任务化/流式；**v0.5.1 工作区已实施（待 bump/tag）** |
-| 上一版本 | v0.4.8（气泡宽度/样式 + 输入区微调） |
-| 下一版本 | **v0.5.1（待发版）**：D 服务端审批真闭环 + Peer Card URL 同源加固；之后 J/K/L + F training warning 挂载点待裁定 |
+| 当前版本 | **v0.5.1** on master (tag `v0.5.1`) — D 服务端审批真闭环 + Peer Card URL 同源加固 |
+| 上一版本 | v0.5.0（Bot Chat 退休 + Peer DM 任务化/流式） |
+| 下一版本 | v0.5.x：J 多 peer orchestrate UI / K hosted rooms 预研 / L 无人值守观测面；F training warning 挂载点待裁定 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |
