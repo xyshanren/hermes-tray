@@ -46,6 +46,26 @@ export function isProtectedPath(filePath: string): ProtectedFileMatch | null {
   return null;
 }
 
+/** v0.5.1 — 从审批文本 (command/description) 里找受保护文件路径。
+ *  agent-cn protected-write 审批 (tools/builtin/files/guards.py):
+ *  `command = "<write to /path/AGENTS.md>"`,
+ *  `description = "Write to AGENTS.md (project instructions): /path/AGENTS.md. …"`。
+ *  按空白/标点切 token 逐个 isProtectedPath; 0 命中 → null。 */
+export function findProtectedPath(text: string): ProtectedFileMatch | null {
+  if (!text) return null;
+  const tokens = text.match(/[^\s<>"'`(),;]+/g) ?? [];
+  let fallback: ProtectedFileMatch | null = null;
+  for (const token of tokens) {
+    const cleaned = token.replace(/[.。:：]+$/, "");
+    const match = isProtectedPath(cleaned);
+    if (!match) continue;
+    // 优先真实路径 (带目录分隔符); 裸文件名 (如 "AGENTS.md") 留作兜底
+    if (cleaned.includes("/") || cleaned.includes("\\")) return match;
+    if (!fallback) fallback = match;
+  }
+  return fallback;
+}
+
 /** 跟 agent/safety/protected_files.py 1:1 配对 3 类文件显示名 (跟 plan §1.4
  *  "AGENTS.md / skills / memory" 1:1 配对) */
 export const PROTECTED_CATEGORY_DISPLAY: Record<ProtectedFileCategory, string> = {

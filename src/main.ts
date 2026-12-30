@@ -117,6 +117,7 @@ import { registerQuickCaptureShortcut } from './lib/shortcuts';
 import { registerTrayMenuListeners } from './lib/tray-menu';
 import { initShareUI } from './lib/share-ui';
 import { mountConfirmModal, requestConfirm } from './views/confirm-modal-mount';
+import { mountApprovalModal } from './views/approval-modal-mount';
 import { mountShortcutsModal } from './views/shortcuts-modal-mount';
 import { shortcutsModalStore } from './views/shortcuts-modal-store';
 import { mountProjectPicker } from './views/project-picker-mount';
@@ -1567,6 +1568,11 @@ function openStatsModal(): void {
   // window.confirm() call site in handleSessionDelete (sidebar's ×
   // button). Generic enough to serve future confirmation flows.
   mountConfirmModal();
+
+  // v0.5.1 — D: mount the server-approval modal (SSE approval.request →
+  // POST /v1/runs/{completion_id}/approval). hidden class synced by the
+  // store subscription inside mountApprovalModal (教训 ④).
+  mountApprovalModal();
 
   // v0.2-alpha-19: mount the shortcuts modal (design 16). Triggered
   // by Ctrl+/ — see the global keydown listener above.

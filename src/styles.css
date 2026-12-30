@@ -4537,3 +4537,83 @@ html, body {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* v0.5.1 — D 服务端审批弹窗 (SSE approval.request → POST /v1/runs/{id}/approval) */
+.approval-modal {
+  width: 480px;
+  max-width: 92vw;
+}
+.approval-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.approval-protected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--warning);
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.approval-protected-label {
+  font-weight: 600;
+  color: var(--warning);
+}
+.approval-protected-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  word-break: break-all;
+}
+.approval-description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+.approval-command {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.approval-submitting {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.approval-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.08);
+  color: var(--error);
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.approval-actions {
+  flex-wrap: wrap;
+}
+.approval-deny-btn {
+  border: 1.5px solid var(--error);
+  background: transparent;
+  color: var(--error);
+}
+.approval-deny-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.08);
+}

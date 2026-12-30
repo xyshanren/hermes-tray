@@ -226,20 +226,67 @@ function selectJsonrpcInterface(card: Record<string, unknown>):
   return null;
 }
 
-/** 跟 tools.py:_rpc_url 1:1 配对: iface.url → card.url → base */
+/** URL 的 http(s) 源 (scheme, host, port); 非法/非 http(s)/带 userinfo → null.
+ *  跟 tools.py:_http_origin 1:1 配对。 */
+function httpOriginOf(url: string): { scheme: string; host: string; port: string } | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (u.username || u.password) return null;
+    const host = u.hostname.toLowerCase().replace(/\.$/, "");
+    if (!host) return null;
+    const port = u.port || (u.protocol === "https:" ? "443" : "80");
+    return { scheme: u.protocol, host, port };
+  } catch {
+    return null;
+  }
+}
+
+function sameOrigin(a: string, b: string): boolean {
+  const oa = httpOriginOf(a);
+  const ob = httpOriginOf(b);
+  return (
+    oa !== null && ob !== null && oa.scheme === ob.scheme && oa.host === ob.host && oa.port === ob.port
+  );
+}
+
+/** 跟 tools.py:_rpc_endpoint 1:1 配对 (v1.1.0 同源加固, fa8558cfa3b):
+ *  card 的 interface URL 只有与配置 base 同源才跟随; 保留 base 的
+ *  authority (protocol+host), 取 candidate 的 path/query, 去 fragment;
+ *  跨源或非法 URL → 落 base (防恶意 card 把 bearer token 改道到别的 host)。 */
 function rpcUrlOf(base: string, card: Record<string, unknown> | null): string {
   if (card) {
     const iface = selectJsonrpcInterface(card);
-    if (iface && typeof iface.url === "string" && iface.url) return iface.url;
-    if (typeof card.url === "string" && card.url) return card.url;
+    const candidate =
+      iface && typeof iface.url === "string" && iface.url
+        ? iface.url
+        : typeof card.url === "string" && card.url
+          ? card.url
+          : null;
+    if (candidate && sameOrigin(base, candidate)) {
+      try {
+        const b = new URL(base);
+        const c = new URL(candidate);
+        c.protocol = b.protocol;
+        c.host = b.host;
+        c.hash = "";
+        return c.toString();
+      } catch {
+        /* fall through to base */
+      }
+    }
   }
   return base;
 }
 
-function tenantOf(card: Record<string, unknown> | null): string {
+/** tenant 只从**被接受的同源 interface** 取 (跟 tools.py:_rpc_endpoint 1:1:
+ *  "neither may come from a rejected interface")。 */
+function tenantOf(base: string, card: Record<string, unknown> | null): string {
   if (!card) return "";
   const iface = selectJsonrpcInterface(card);
-  return iface && typeof iface.tenant === "string" ? iface.tenant : "";
+  if (!iface || typeof iface.tenant !== "string" || !iface.tenant) return "";
+  if (typeof iface.url !== "string" || !iface.url || !sameOrigin(base, iface.url)) return "";
+  return iface.tenant;
 }
 
 async function fetchCard(
@@ -351,7 +398,7 @@ export async function discoverAgent(
         : typeof card.protocolVersion === "string"
           ? card.protocolVersion
           : PROTOCOL_VERSION,
-    tenant: tenantOf(card),
+    tenant: tenantOf(base, card),
     streaming: caps.streaming === true,
     authRequired: Array.isArray(card.security) && card.security.length > 0,
   };
@@ -378,7 +425,7 @@ export async function sendPeerMessage(
   }
 
   const ctx = (contextId ?? "").trim() || `ctx-${randomHex(32)}`;
-  const tenant = tenantOf(card);
+  const tenant = tenantOf(base, card);
   const body = {
     jsonrpc: "2.0",
     id: `task-${randomHex(16)}`,
@@ -546,7 +593,7 @@ export async function sendPeerMessageStreaming(
   }
 
   const ctx = (contextId ?? "").trim() || `ctx-${randomHex(32)}`;
-  const tenant = tenantOf(card);
+  const tenant = tenantOf(base, card);
   const body = {
     jsonrpc: "2.0",
     id: `task-${randomHex(16)}`,

@@ -6,6 +6,39 @@
 
 ---
 
+## v0.5.1（2026-12-30 — D 服务端审批真闭环 + Peer Card URL 同源加固，待发版）
+
+对齐记录 2026-12-30（agent-cn v1.1.0+cn.1）落地：
+
+- **D：`/v1` 流式审批真闭环** —
+  - `lib/approvals.ts`：解析 SSE `event: approval.request`
+    （`run_id`/`request_id`/`execution_generation`/`command`/`description`/
+    `choices`）；回执 body 按网关形态自动区分：authority 网关严格三键
+    `{request_id, execution_generation, choice}`，非 authority
+    `{request_id, choice}`；`POST /v1/runs/{run_id}/approval`（新增
+    `api.ts:hermesPost`，走 Rust `hermes_proxy_post`）；错误分类
+    ok / gone(409·404) / rejected(400) / transport（教训 ② 不 fold）。
+  - `views/approval-modal-{store,view,mount}.tsx`：审批弹窗（挂载
+    `#approval-modal`，hidden 同步按教训 ④），显示 command/description，
+    按 `choices` 渲染 批准一次 / 本会话允许 / 始终允许 / 拒绝（拒绝按钮
+    红描边，Escape = 拒绝 fail-closed）；`execution_generation` 回传保证
+    authority 网关接受。
+  - `chat-stream.ts`：消费 `approval.request` 帧 → 弹窗；本轮结束/中断/
+    新发送时清除残留弹窗。受保护文件写入（agent-cn protected-write 审批）
+    由 `findProtectedPath` 识别并显示类别（`ProtectedFilesApproval` 旧预埋
+    组件删除，由真实审批弹窗取代）。
+  - 实测：WSL 网关 `POST /v1/runs/{unknown}/approval` → 404
+    `{"code":"run_not_found"}`（gone 分支对齐）。
+- **Peer Card URL 同源加固（对齐 agent-cn `tools.py:_rpc_endpoint`）** —
+  `peer-bridge.ts:rpcUrlOf` 只在 card interface/card URL 与配置 base
+  **同源**时跟随（保留 base authority、取 path/query、去 fragment），
+  跨源/非法 URL 回落 base；`tenantOf` 仅取被接受的同源 interface 的
+  tenant（"neither may come from a rejected interface"）。防恶意 card 把
+  bearer token 改道到别的 host。
+- 测试 632（+24 新增：approvals/api/approval-modal/peer-bridge/protected
+  files/chat-stream）；`tsc` 干净；bundle 验证含 `approval.request` 帧
+  处理与弹窗样式。
+
 ## v0.5.0（2026-12-21 — Bot Chat 退休 + Peer DM 任务化/流式，tag `v0.5.0`）
 
 v0.5 定位结论落地（用户拍板：tray 只做客户端；平台群聊归 gateway，

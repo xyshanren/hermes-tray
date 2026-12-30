@@ -9,12 +9,15 @@
 > v0.4.6 = Peer DM/Bot Chat 手写样式（未接 `@tailwind` 工具类全死）。
 > **跨项目检查 12-30 已补做**（agent-cn v1.1.0+cn.1）：**A2A 审批缺口已由
 > agent-cn D-06 关闭**（`a2a` 并入 unattended 平台，default deny 快速裁决）；
-> **`/v1` 流式审批契约全量落地**（含 authority 严格 body）→ D 可开工。
-> **Next**: v0.5.x — **D protected files approval 真闭环**（主菜，契约见
-> `hermes-agent-cn/docs/tray-protocol-alignment.md` § 2026-12-30）；J 多 peer
-> orchestrate UI；K hosted rooms 预研；L 无人值守观测面；tray 侧小加固：
-> `rpcUrlOf` 同源校验。F training tier warning 挂载点仍待裁定。
-> 下次三周跨项目检查 ≈ **2027-01-20**。
+> **`/v1` 流式审批契约全量落地**（含 authority 严格 body）。
+> **v0.5.1（待发版）**：D 服务端审批真闭环已实施（`lib/approvals.ts` +
+> `views/approval-modal-{store,view,mount}` + `chat-stream` 消费
+> `approval.request` + `api.ts:hermesPost`；旧 `ProtectedFilesApproval`
+> 组件删除）；Peer Card URL 同源加固已实施（`rpcUrlOf`/`tenantOf` 对齐
+> agent-cn `tools.py:_rpc_endpoint`）。632 tests / tsc 干净 / bundle 已验证。
+> **Next**: v0.5.1 bump/tag/构建（待用户令）+ 真机 smoke 审批闭环；之后
+> J 多 peer orchestrate UI；K hosted rooms 预研；L 无人值守观测面；
+> F training tier warning 挂载点仍待裁定。下次三周跨项目检查 ≈ **2027-01-20**。
 
 ---
 
@@ -23,9 +26,9 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.5.0** on master (tag `v0.5.0`) — Bot Chat 退休 + Peer DM 任务化/流式 |
+| 当前版本 | **v0.5.0** on master (tag `v0.5.0`) — Bot Chat 退休 + Peer DM 任务化/流式；**v0.5.1 工作区已实施（待 bump/tag）** |
 | 上一版本 | v0.4.8（气泡宽度/样式 + 输入区微调） |
-| 下一版本 | v0.5.x 候选：**D protected files approval 真闭环**（契约 12-30 核实完毕，可开工）；J/K/L；`rpcUrlOf` 同源加固；F training warning 挂载点待裁定 |
+| 下一版本 | **v0.5.1（待发版）**：D 服务端审批真闭环 + Peer Card URL 同源加固；之后 J/K/L + F training warning 挂载点待裁定 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |
 | 后端 | Rust + rusqlite + tokio + aes-gcm + argon2 |
@@ -45,11 +48,11 @@
 
 | # | 事实 | 动 tray 代码前的影响 |
 |---|---|---|
-| 1 | **A2A 插件存活并加固**（K-72 恢复 + upstream v1.1.0 安全合入）— `plugins/platforms/a2a/` 6 文件 2,603 行；真机 card（12-30）v1.0 / `supportedInterfaces` JSONRPC 1.0 / streaming=true / pushNotifications=true / bearer；流式帧形状不变（`task`→`statusUpdate`→`artifactUpdate`+`statusUpdate`+`: done`）；`A2A_REPLY_TIMEOUT` 仍 300s | **tray v0.5 流式解析 1:1 兼容（0 改）**；peer URL 必须 WSL IP 形式（card 回显 Host）；上游加固了 card 同源绑定（`fa8558cfa3b` 等）+ context 归属落盘（换 token 后旧 contextId 续聊可能被拒）→ **tray `rpcUrlOf` 仍无同源校验，v0.5.x 小修** |
+| 1 | **A2A 插件存活并加固**（K-72 恢复 + upstream v1.1.0 安全合入）— `plugins/platforms/a2a/` 6 文件 2,603 行；真机 card（12-30）v1.0 / `supportedInterfaces` JSONRPC 1.0 / streaming=true / pushNotifications=true / bearer；流式帧形状不变（`task`→`statusUpdate`→`artifactUpdate`+`statusUpdate`+`: done`）；`A2A_REPLY_TIMEOUT` 仍 300s | **tray v0.5 流式解析 1:1 兼容（0 改）**；peer URL 必须 WSL IP 形式（card 回显 Host）；上游加固了 card 同源绑定（`fa8558cfa3b` 等）+ context 归属落盘（换 token 后旧 contextId 续聊可能被拒）→ **✅ v0.5.1 已对齐：`peer-bridge.ts:rpcUrlOf` 同源才跟随 + `tenantOf` 仅同源 interface** |
 | 2 | **training tier catalog** — 26 键（22 tier-0 + 4 tier-1）零漂移（12-30 复核） | 已闭合；无动作 |
 | 3 | **gateway WSL crash loop 已修**（11-29 `60b2e2c890` + `36f99baa39`）；v1.1.0 合入后 WSL 真机 `active`/`NRestarts=0`（12-30） | 连 gateway 失败排查先确认 agent-cn ≥ 该修复版本 |
 | 4 | **S12 usage 透传**（`s12_usage_extras()` → `usage.routing_decision` + `usage.elapsed_ms`）v1.1.0 保留 | tray 读取路径已是 `usage.routing_decision`，无改 |
-| 5 | **`/v1` 流式审批契约（12-30 核实，v1.1.0）**：`/v1/chat/completions` SSE `event: approval.request`，`run_id = completion_id`（`chatcmpl-…`）；事件含 `command/description/request_id/execution_generation/choices/allow_session/allow_permanent`；回执 `POST /v1/runs/{completion_id}/approval`。**authority 网关（WSL 现行形态）body 必须恰好 `{request_id, execution_generation, choice}`**；非 authority `{choice, request_id?}`（`once/session/always/deny`）；409 = 无活动审批 | **D protected files approval 真闭环可开工**：解析 `approval.request` 帧 → `ProtectedFilesApproval` 弹窗（现未挂载）→ POST 回执；`request_id`/`execution_generation` 从事件原样带上即兼容两形态；`ProtectedFilesApproval.tsx` + `protectedFiles.ts` 现为未挂载 mock |
+| 5 | **`/v1` 流式审批契约（12-30 核实，v1.1.0）**：`/v1/chat/completions` SSE `event: approval.request`，`run_id = completion_id`（`chatcmpl-…`）；事件含 `command/description/request_id/execution_generation/choices/allow_session/allow_permanent`；回执 `POST /v1/runs/{completion_id}/approval`。**authority 网关（WSL 现行形态）body 必须恰好 `{request_id, execution_generation, choice}`**；非 authority `{choice, request_id?}`（`once/session/always/deny`）；409 = 无活动审批 | **✅ v0.5.1 已实施**：`lib/approvals.ts`（parse/build/respond + ok/gone/rejected/transport 分类）+ `views/approval-modal-{store,view,mount}` + `chat-stream` 消费 `approval.request` + `api.ts:hermesPost`；`findProtectedPath` 显示受保护类别；旧 `ProtectedFilesApproval` 组件已删 |
 | 6 | **D-06：A2A 审批缺口已关闭**（agent-cn `ef074c064b`，12-28）— `a2a` 并入 `_UNATTENDED_APPROVAL_PLATFORMS` + `_NOTIFIER_BLIND_APPROVAL_PLATFORMS`，按 `approvals.unattended_mode`（默认 **deny**）立即裁决 | G 项关闭，tray 零改；Peer DM 危险命令应秒回 BLOCKED（不再 300s `[agent did not reply in time]`）；要放行需网关设 `unattended_mode: approve` |
 | 7 | K-5 / K-6 维持 blocked（12-30 复核：/learn /journey 路由 0、api_server artifact 0、WSL 路径映射 0） | /learn /journey UI、artifact 文件列表继续等协议 |
 | 8 | **`hermes.tool.progress` 新增 `emoji`/`label`**；`/v1/capabilities` 26 endpoints（含 `run_approval`），`approval_events`/`run_approval_response`/`tool_progress_events` 均 true；`/health` version `1.1.0`；`X-Hermes-Session-Id` 连续头可用 | `parseToolProgress` 忽略多余字段（兼容）；`gateway-capabilities.ts` 兼容；会话连续性头可选做（tray 现整段重发 messages） |

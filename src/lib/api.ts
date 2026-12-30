@@ -40,3 +40,14 @@ export async function hermesPostStream(path: string, body: object): Promise<void
     body: JSON.stringify(body),
   });
 }
+
+/** POST `${gatewayUrl}${path}` via the Rust non-streaming proxy (`hermes_proxy_post`).
+ *  v0.5.1 — D 审批回执 (`POST /v1/runs/{completion_id}/approval`) 用: 返回
+ *  `{ok, status, body}` 让调用方按 status/code 分类 (409 失效 vs 400 参数错)。 */
+export async function hermesPost(path: string, body: object): Promise<HermesResponse> {
+  return await invoke<HermesResponse>("hermes_proxy_post", {
+    url: `${getGatewayUrl()}${path}`,
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify(body),
+  });
+}

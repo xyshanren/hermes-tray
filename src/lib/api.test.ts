@@ -11,7 +11,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import { invoke } from "@tauri-apps/api/core";
-import { hermesGet, hermesPostStream, authHeaders } from "./api";
+import { hermesGet, hermesPost, hermesPostStream, authHeaders } from "./api";
 import { setGatewayUrl, setApiKey, __resetForTests } from "./state";
 
 const mockInvoke = vi.mocked(invoke);
@@ -94,6 +94,27 @@ describe("api", () => {
       const call2 = mockInvoke.mock.calls[1]?.[1] as { body: string };
       expect(call1.body).toBe(JSON.stringify(body1));
       expect(call2.body).toBe(JSON.stringify(body2));
+    });
+  });
+
+  describe("hermesPost (v0.5.1 approval 回执)", () => {
+    it("invokes hermes_proxy_post with URL, JSON content-type + bearer, stringified body", async () => {
+      mockInvoke.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        body: '{"object":"hermes.run.approval_response"}',
+      });
+      const body = { request_id: "r1", choice: "once" };
+      const res = await hermesPost("/v1/runs/chatcmpl-x/approval", body);
+      expect(res.status).toBe(200);
+      expect(mockInvoke).toHaveBeenCalledWith("hermes_proxy_post", {
+        url: "http://172.31.98.230:8642/v1/runs/chatcmpl-x/approval",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer test-key",
+        },
+        body: JSON.stringify(body),
+      });
     });
   });
 });

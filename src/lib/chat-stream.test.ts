@@ -16,12 +16,14 @@ vi.mock("@tauri-apps/api/event", () => ({
 
 import {
   __resetForTests,
+  finishStream,
   handleStreamChunk,
   initChatStream,
   sendChatMessage,
   type ChatStreamDeps,
 } from "./chat-stream";
 import { chatStore } from "../views/chat-view-store";
+import { approvalModalStore } from "../views/approval-modal-store";
 
 function makeDeps(overrides: Partial<ChatStreamDeps> = {}): ChatStreamDeps {
   return {
@@ -48,6 +50,7 @@ describe("chat-stream P1-7 error classification", () => {
   beforeEach(() => {
     postStream.mockReset();
     chatStore.__resetForTests();
+    approvalModalStore.__resetForTests();
     __resetForTests();
   });
 
@@ -115,5 +118,32 @@ describe("chat-stream P1-7 error classification", () => {
     // 缺字段的畸形帧 → 忽略 (0 抛错)
     handleStreamChunk('event: hermes.tool.progress\ndata: {"status":"running"}');
     expect(chatStore.get().toolProgress).toBeNull();
+  });
+
+  it("parses approval.request frames into approvalModalStore (v0.5.1 D)", () => {
+    chatStore.openStream();
+    // 普通 delta 仍照常累积, 不被 approval 帧干扰
+    handleStreamChunk(
+      'event: approval.request\ndata: {"event":"approval.request","run_id":"chatcmpl-1","request_id":"prompt-1","execution_generation":2,"command":"rm -rf build","description":"Delete build","choices":["once","session","always","deny"],"session_id":"s1"}',
+    );
+    expect(approvalModalStore.get().pending).toMatchObject({
+      runId: "chatcmpl-1",
+      requestId: "prompt-1",
+      executionGeneration: 2,
+      command: "rm -rf build",
+      description: "Delete build",
+      choices: ["once", "session", "always", "deny"],
+    });
+    // 畸形 approval 帧 (缺 request_id) → 忽略, 不覆盖已有 pending
+    handleStreamChunk(
+      'event: approval.request\ndata: {"event":"approval.request","run_id":"chatcmpl-2"}',
+    );
+    expect(approvalModalStore.get().pending?.requestId).toBe("prompt-1");
+
+    // 本轮结束 (stream done) → 弹窗清除
+    handleStreamChunk('data: {"choices":[{"delta":{"content":"ok"}}]}');
+    return finishStream().then(() => {
+      expect(approvalModalStore.get().pending).toBeNull();
+    });
   });
 });

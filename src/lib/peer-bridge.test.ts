@@ -118,6 +118,76 @@ describe("discoverAgent", () => {
     expect(card.rpcUrl).toBe("http://10.0.0.2:9999/rpc-legacy");
   });
 
+  it("v0.5.1 — cross-origin card RPC URL is ignored (同源加固, 跟 tools.py:_rpc_endpoint 1:1)", async () => {
+    // interface url 指向别的 host → 不跟随 (否则 bearer token 被改道)
+    const crossIface = {
+      ...V1_CARD,
+      supportedInterfaces: [
+        { url: "http://evil.example:9999/rpc", protocolBinding: "JSONRPC", protocolVersion: "1.0" },
+      ],
+    };
+    const t1 = makeTransport((url) =>
+      url.endsWith("/.well-known/agent-card.json") ? ok(crossIface) : { ok: false, status: 500, body: "" },
+    );
+    __setTransportForTests(t1.transport);
+    const card1 = await discoverAgent("http://10.0.0.2:9999");
+    expect(card1.rpcUrl).toBe("http://10.0.0.2:9999");
+
+    // 0 supportedInterfaces → card.url 兜底也要同源; 跨源 → base
+    const crossLegacy = {
+      ...V1_CARD,
+      url: "https://10.0.0.2:9999/rpc-legacy",
+      supportedInterfaces: [],
+    };
+    const t2 = makeTransport((url) =>
+      url.endsWith("/.well-known/agent-card.json") ? ok(crossLegacy) : { ok: false, status: 500, body: "" },
+    );
+    __setTransportForTests(t2.transport);
+    const card2 = await discoverAgent("http://10.0.0.2:9999");
+    expect(card2.rpcUrl).toBe("http://10.0.0.2:9999"); // scheme 不同 (https vs http) = 跨源
+  });
+
+  it("v0.5.1 — same-origin card path is kept (retains base authority, drops fragment) + tenant 同源才取", async () => {
+    const sameCard = {
+      ...V1_CARD,
+      supportedInterfaces: [
+        {
+          url: "http://10.0.0.2:9999/agent?x=1#frag",
+          protocolBinding: "JSONRPC",
+          protocolVersion: "1.0",
+          tenant: "t-1",
+        },
+      ],
+    };
+    const t = makeTransport((url) =>
+      url.endsWith("/.well-known/agent-card.json") ? ok(sameCard) : { ok: false, status: 500, body: "" },
+    );
+    __setTransportForTests(t.transport);
+    const card = await discoverAgent("http://10.0.0.2:9999");
+    expect(card.rpcUrl).toBe("http://10.0.0.2:9999/agent?x=1");
+    expect(card.tenant).toBe("t-1");
+
+    // 跨源 interface 的 tenant 被视为不可信 → 空
+    const crossTenant = {
+      ...V1_CARD,
+      supportedInterfaces: [
+        {
+          url: "http://evil.example:9999/rpc",
+          protocolBinding: "JSONRPC",
+          protocolVersion: "1.0",
+          tenant: "t-evil",
+        },
+      ],
+    };
+    const t2 = makeTransport((url) =>
+      url.endsWith("/.well-known/agent-card.json") ? ok(crossTenant) : { ok: false, status: 500, body: "" },
+    );
+    __setTransportForTests(t2.transport);
+    const card2 = await discoverAgent("http://10.0.0.2:9999");
+    expect(card2.rpcUrl).toBe("http://10.0.0.2:9999");
+    expect(card2.tenant).toBe("");
+  });
+
   it("maps 401 to auth kind and transport failure to network kind", async () => {
     const authT = makeTransport(() => ({ ok: false, status: 401, body: "" }));
     __setTransportForTests(authT.transport);

@@ -32,6 +32,8 @@ import { humanizeError } from "./humanizeError";
 import { pickModelForRequest } from "./modelPicker";
 import { getGatewayUrl } from "./state";
 import { notifyReplyIfBackground } from "./reply-notification";
+import { parseApprovalRequest } from "./approvals";
+import { approvalModalStore } from "../views/approval-modal-store";
 import { CONFIG } from "../config";
 import type { Session, Persona } from "../types";
 
@@ -181,6 +183,14 @@ export function handleStreamChunk(payload: string): void {
         eventName = null;
         continue;
       }
+      // v0.5.1 (D): 服务端审批帧 → 审批弹窗 (对齐记录 12-30, agent-cn v1.1.0)。
+      // 回执走 POST /v1/runs/{run_id}/approval (approval-modal-mount)。
+      if (eventName === "approval.request") {
+        const req = parseApprovalRequest(json);
+        if (req) approvalModalStore.show(req);
+        eventName = null;
+        continue;
+      }
       // v0.3: capture the actual model the gateway used for this
       // response (first chunk carries it in OpenAI-compatible streams).
       if (typeof json.model === "string" && json.model) {
@@ -243,6 +253,8 @@ function parseToolProgress(
  * the post-reply sidebar refresh hook.
  */
 export async function finishStream(): Promise<void> {
+  // v0.5.1 (D): 本轮结束 → 清掉任何残留的审批弹窗 (未答审批已随 turn 结束失效)。
+  approvalModalStore.clear();
   if (!deps) return;
   const streamingSnapshot = chatStore.get().streaming;
   if (streamingSnapshot) {
@@ -338,6 +350,7 @@ export async function sendChatMessage(): Promise<void> {
   // accumulate content into it.
   deps.setIsStreaming(true);
   streamHasStarted = false;
+  approvalModalStore.clear();
   chatStore.openStream();
 
   let requestDispatched = false;
@@ -404,6 +417,7 @@ export async function sendChatMessage(): Promise<void> {
     // store's error channel — the Preact view renders a red error
     // bubble.
     chatStore.abortStream();
+    approvalModalStore.clear();
     if (requestDispatched && !streamHasStarted) {
       // v0.3.0 P1-7 — the HTTP/SSE handshake never produced a payload.
       // This is a real reachability failure, so keep the connection dot and
@@ -436,4 +450,5 @@ export function __resetForTests(): void {
   streamHasStarted = false;
   lastUserPrompt = "";
   deps = null;
+  approvalModalStore.clear();
 }

@@ -175,8 +175,9 @@ chat-view-store → chat-formatters 自 alpha-16/17 拆分起裸
 | J | 多 peer 编排 UI（orchestrate 风格） | 选 N 个 peer + capability，`all`/`first`/`best` 三模式，按 peer 分列汇总（对应 agent 侧 `a2a_orchestrate`） | v0.5.x 候选 |
 | K | hosted rooms 接入（多 agent 房间） | 需先与 agent-cn 确认 CN 分支房间 API 的开放面/权限模型，之后 tray 做房间列表/加入/发言 | v0.5.x 预研（跨项目） |
 | L | 无人值守观测面（cron deliver=a2a 记录） | 执行/调度留在 agent-cn；tray 可选做"任务/投递记录"面板（读 `ListTasks`/push） | v0.5.x 候选（低优先） |
-| D | protected files approval 真闭环 | 仍为 v0.5 主菜（`/v1` SSE `approval.request` + `POST /v1/runs/{id}/approval`）；A2A 面审批缺口由 agent-cn 侧解决（用户已在着手） | v0.5 主菜 |
-| D-契约 | **12-30 对齐核实**：事件 `{run_id(=completion_id), command, description, request_id, execution_generation, choices, …}`；回执 authority 网关 body **恰好** `{request_id, execution_generation, choice}`、非 authority `{choice, request_id?}` | 5 | ✅ 解锁可开工 |
+| D | protected files approval 真闭环 | 仍为 v0.5 主菜（`/v1` SSE `approval.request` + `POST /v1/runs/{id}/approval`）；A2A 面审批缺口由 agent-cn 侧解决（用户已在着手） | ✅ 已实施（v0.5.1，待发版） |
+| D-契约 | **12-30 对齐核实**：事件 `{run_id(=completion_id), command, description, request_id, execution_generation, choices, …}`；回执 authority 网关 body **恰好** `{request_id, execution_generation, choice}`、非 authority `{choice, request_id?}` | 5 | ✅ 已实施（v0.5.1）：`lib/approvals.ts` + `approval-modal-{store,view,mount}` + `chat-stream` 帧消费 + `hermesPost`；旧 `ProtectedFilesApproval` 组件删除，`findProtectedPath` 在真实弹窗中识别受保护类别 |
+| M | **Peer Card URL 同源加固**（tray 侧，对齐 agent-cn `tools.py:_rpc_endpoint`） | 12-30 对齐：agent-cn 已加 card 同源绑定（`fa8558cfa3b` 等），tray `rpcUrlOf` 仍无条件跟随 card URL | ✅ 已实施（v0.5.1）：同源才跟随 + 保留 base authority + `tenantOf` 仅同源 interface |
 
 ### 12-30 跨项目对齐结果（agent-cn v1.1.0+cn.1；完整记录 = `hermes-agent-cn/docs/tray-protocol-alignment.md` § 2026-12-30）
 

@@ -1,15 +1,17 @@
-// v0.4.0 — Protected files approval tests (跟 plan §1.4 "3 test: AGENTS.md
-// 弹审批 / skills 弹审批 / memory 弹审批" 1:1 配对, 跟 mavis MEMORY 30-34
-// 行 1:1 配对).
+// v0.4.0 / v0.5.1 — Protected files helper tests.
+//
+// v0.5.1 (D): 旧 <ProtectedFilesApproval filePath> 预埋组件由真实审批弹窗
+// (views/ApprovalModal, SSE approval.request 驱动) 取代; 本文件只保留
+// helper 契约 (isProtectedPath / findProtectedPath / 显示名), 弹窗测试在
+// src/views/approval-modal.test.tsx。
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render } from "preact";
+import { describe, it, expect, beforeEach } from "vitest";
 import {
+  findProtectedPath,
   isProtectedPath,
   PROTECTED_CATEGORY_DISPLAY,
   PROTECTED_APPROVAL_MESSAGE,
 } from "../lib/protectedFiles";
-import { ProtectedFilesApproval } from "./ProtectedFilesApproval";
 
 beforeEach(() => {
   document.body.innerHTML = "";
@@ -54,47 +56,23 @@ describe("protectedFiles (helper)", () => {
   });
 });
 
-describe("<ProtectedFilesApproval /> (UI modal)", () => {
-  function mountProtected(path: string): HTMLElement {
-    const host = document.createElement("div");
-    host.id = "test-host";
-    document.body.appendChild(host);
-    render(
-      <ProtectedFilesApproval
-        filePath={path}
-        onConfirm={vi.fn()}
-        onCancel={vi.fn()}
-      />,
-      host,
-    );
-    return host;
-  }
-
-  it("AGENTS.md → 弹 modal (跟 plan §1.4 AGENTS.md 弹审批 1:1)", () => {
-    const host = mountProtected("/home/user/project/AGENTS.md");
-    expect(
-      host.querySelector('[data-testid="protected-files-approval"]'),
-    ).not.toBeNull();
+describe("findProtectedPath (v0.5.1 — 从审批 command/description 识别受保护文件)", () => {
+  it("agent-cn protected-write 审批形状: command=<write to …> + description", () => {
+    const text =
+      "<write to /home/user/project/AGENTS.md> Write to AGENTS.md (project instructions): /home/user/project/AGENTS.md. Protected, so writes require your approval.";
+    const m = findProtectedPath(text);
+    expect(m).not.toBeNull();
+    expect(m!.category).toBe("agents");
+    expect(m!.path).toBe("/home/user/project/AGENTS.md");
   });
 
-  it("skills → 弹 modal (跟 plan §1.4 skills 弹审批 1:1)", () => {
-    const host = mountProtected("/home/user/.hermes/skills/foo/SKILL.md");
-    expect(
-      host.querySelector('[data-testid="protected-files-approval"]'),
-    ).not.toBeNull();
+  it("skills / memories 路径命中所属类别", () => {
+    expect(findProtectedPath("write /root/.hermes/skills/foo/SKILL.md.")!.category).toBe("skills");
+    expect(findProtectedPath("write /root/.hermes/memories/x.md")!.category).toBe("memories");
   });
 
-  it("memories → 弹 modal (跟 plan §1.4 memory 弹审批 1:1)", () => {
-    const host = mountProtected("/home/user/.hermes/memories/x/y.md");
-    expect(
-      host.querySelector('[data-testid="protected-files-approval"]'),
-    ).not.toBeNull();
-  });
-
-  it("非受保护文件 → 0 弹 modal (跟 mavis UX 倒退审计 1:1 配对 0 改 happy path)", () => {
-    const host = mountProtected("/home/user/main.py");
-    expect(
-      host.querySelector('[data-testid="protected-files-approval"]'),
-    ).toBeNull();
+  it("普通命令 → null", () => {
+    expect(findProtectedPath("rm -rf ./build")).toBeNull();
+    expect(findProtectedPath("")).toBeNull();
   });
 });
