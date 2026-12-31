@@ -6,6 +6,29 @@
 
 ---
 
+## v0.5.3（2026-12-31 — Peer DM「对端流式响应异常结束」修复，tag `v0.5.3`）
+
+- **症状**：v0.5.2 下 Peer DM 发送后报「对端流式响应异常结束。」，回复不显示。
+- **取证（排除 hermes / LLM 侧）**：服务端 `a2a_audit.jsonl` 三轮 inbound/outbound
+  均成功（10:49:03 / 10:49:34 / 10:52:12，回复 28/16/18 字符）；直连
+  `SendStreamingMessage` 抓原始 SSE：`task(submitted)` → `statusUpdate(working)` →
+  `artifactUpdate` → `statusUpdate(completed)` → `: done`，3.0s 内完整，A2A
+  bearer 正常。→ **tray 侧问题**。
+- **根因（v0.5.0 引入）**：`peer-bridge.ts:sendPeerMessageStreaming` 的
+  `handle()` 解析到 `: done` 帧时把外层 `finished` 置 true；随后
+  `hermes-peer-done` 事件触发的 `finish()` 以 `if (finished) return` 直接返回
+  → `handlers.onDone` **永不触发** → `peer-dm-store` 在 `await` 返回时判定
+  「未 settled」→ abort 流式 bubble + 报错，回复丢失。
+- **修复**：
+  - `handle()` 不再在 `: done` 帧置 `finished`；收尾只由 `hermes-peer-done`
+    事件 / 50ms 兜底驱动，`finish()` 自身幂等。
+  - **契约修正**：`sendPeerMessageStreaming` 只在 `onDone` 触发之后才 resolve
+    （消除 `invoke` 先 resolve 的时序竞争）；`peer-dm-store` 防御分支置
+    `settled`，避免迟到的 onDone 往已 abort 的 bubble 追加文本。
+- **测试**：新增 `src/lib/peer-bridge-stream.test.ts`（mock Tauri IPC 回放实测
+  帧序列）：race 回归 / invoke reject / done 丢失走 50ms 兜底 / 流截断 →
+  `incomplete`；全套 **637 tests** 通过，`tsc` 干净。
+
 ## v0.5.2（2026-12-30 — 移除硬编码 dev API key（Mimosa high），tag `v0.5.2`）
 
 - **`src/lib/state.ts`** — 删除 `DEFAULT_API_KEY = "hermes-local-dev-key"` 字面量

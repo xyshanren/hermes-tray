@@ -10,10 +10,16 @@
 > **跨项目检查 12-30 已补做**（agent-cn v1.1.0+cn.1）：**A2A 审批缺口已由
 > agent-cn D-06 关闭**（`a2a` 并入 unattended 平台，default deny 快速裁决）；
 > **`/v1` 流式审批契约全量落地**（含 authority 严格 body）。
+> **v0.5.3（tag `v0.5.3`）**：Peer DM「对端流式响应异常结束」修复 — 真根因
+> tray 侧（v0.5.0 引入）：`: done` 帧把 `finished` 置 true → `finish()`
+> 早返回 → `onDone` 永不触发 → store 误报并 abort bubble；服务端/LLM 正常
+> （audit + 原始 SSE 实证）。修复：收尾只由 done 事件/50ms 兜底驱动，
+> `sendPeerMessageStreaming` 只在 `onDone` 后 resolve（契约）；新增
+> `peer-bridge-stream.test.ts`（4 例）。637 tests。
 > **v0.5.2（tag `v0.5.2`）**：移除硬编码 dev API key 字面量（Mimosa high；
 > `state.ts` 默认空串，`authHeaders()` 空 key 不发 Authorization，key 由
-> `config.json` 加载；integration conftest/README 同步）。建议轮换 WSL
-> `API_SERVER_KEY`（字面量视为已暴露）。
+> `config.json` 加载；integration conftest/README 同步）。WSL
+> `API_SERVER_KEY` 已于 12-31 轮换（两处同值，不入仓库）。
 > **v0.5.1（tag `v0.5.1`）**：D 服务端审批真闭环已实施（`lib/approvals.ts` +
 > `views/approval-modal-{store,view,mount}` + `chat-stream` 消费
 > `approval.request` + `api.ts:hermesPost`；旧 `ProtectedFilesApproval`
@@ -30,8 +36,8 @@
 | 项 | 值 |
 |---|---|
 | 产品形态 | Tauri 2 桌面应用（Rust 后端 + WebView 前端） |
-| 当前版本 | **v0.5.2** on master (tag `v0.5.2`) — 移除硬编码 dev API key |
-| 上一版本 | v0.5.1（D 服务端审批真闭环 + Peer Card URL 同源加固） |
+| 当前版本 | **v0.5.3** on master (tag `v0.5.3`) — Peer DM 流式收尾修复 |
+| 上一版本 | v0.5.2（移除硬编码 dev API key） |
 | 下一版本 | v0.5.x：J 多 peer orchestrate UI / K hosted rooms 预研 / L 无人值守观测面；F training warning 挂载点待裁定 |
 | 项目根 | `D:\work\workspace\Qoder\hermes-tray` |
 | 前端 | Preact 10 + Vite + Tailwind v3 + shadcn/ui via preact/compat |

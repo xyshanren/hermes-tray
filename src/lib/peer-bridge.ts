@@ -610,8 +610,6 @@ export async function sendPeerMessageStreaming(
   let state = "";
   let terminalText = "";
   let artifactText = "";
-  let finished = false;
-  let cleaned = false;
 
   const handle = (chunk: string): void => {
     buffer += chunk;
@@ -634,61 +632,78 @@ export async function sendPeerMessageStreaming(
           if (parsed.state === "completed" || parsed.state === "failed") terminalText = parsed.text;
           else if (!parsed.state) artifactText += parsed.text;
         }
-        if (parsed.done) finished = true;
+        // 注: `: done` 帧不在这里置 finished — v0.5.0~v0.5.2 在此把外层
+        // finished 置 true, 导致随后的 finish() 直接 return, onDone 永不触发
+        // (12-31 真机「对端流式响应异常结束」真根因)。收尾只由 done 事件 /
+        // 50ms 兜底驱动, finish 自身幂等。
       }
       sep = buffer.indexOf("\n\n");
     }
   };
 
-  const finish = (): void => {
-    if (finished) return;
-    finished = true;
-    const text = terminalText || artifactText;
-    const doneState: PeerStreamDone["state"] =
-      state === "completed"
-        ? "completed"
-        : state === "failed" || state === "rejected" || state === "canceled"
-          ? "failed"
-          : "incomplete";
-    handlers.onDone({ state: doneState, text, contextId: lastCtx, taskId });
-  };
+  // v0.5.3 — 契约修正: 本 Promise 在 handlers.onDone 触发**之后**才 resolve。
+  // 此前 `invoke` 先 resolve、Tauri 的 `hermes-peer-done` 事件后到 →
+  // peer-dm-store 在 await 返回时看到 "未 settled", 误报「对端流式响应异常
+  // 结束」并 abort 流式 bubble (回复丢失)。12-31 实证: 服务端 200 +
+  // artifactUpdate + `: done` 全部正常, 是 tray 侧事件时序竞争。
+  await new Promise<void>((resolve) => {
+    let finished = false;
+    let cleaned = false;
+    let unsubChunk: (() => void) | null = null;
+    let unsubDone: (() => void) | null = null;
 
-  let unsubChunk: (() => void) | null = null;
-  let unsubDone: (() => void) | null = null;
-  const cleanup = (): void => {
-    if (cleaned) return;
-    cleaned = true;
-    unsubChunk?.();
-    unsubDone?.();
-  };
+    const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
+      unsubChunk?.();
+      unsubDone?.();
+    };
 
-  unsubChunk = await listen<string>("hermes-peer-chunk", (event) => handle(event.payload));
-  unsubDone = await listen("hermes-peer-done", () => {
-    finish();
-    cleanup();
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
+      const text = terminalText || artifactText;
+      const doneState: PeerStreamDone["state"] =
+        state === "completed"
+          ? "completed"
+          : state === "failed" || state === "rejected" || state === "canceled"
+            ? "failed"
+            : "incomplete";
+      handlers.onDone({ state: doneState, text, contextId: lastCtx, taskId });
+      resolve();
+    };
+
+    void (async () => {
+      try {
+        unsubChunk = await listen<string>("hermes-peer-chunk", (event) => handle(event.payload));
+        unsubDone = await listen("hermes-peer-done", () => {
+          finish();
+          cleanup();
+        });
+        await invoke("hermes_proxy_peer_stream", {
+          url: rpcUrlOf(base, card),
+          headers: { "Content-Type": "application/json", ...authHeaders(peer.token) },
+          body: JSON.stringify(body),
+        });
+        // done 事件可能排在 invoke promise 之后 — 兜底一拍后收尾
+        // (仍保证 onDone 先于本 Promise resolve)
+        setTimeout(() => {
+          finish();
+          cleanup();
+        }, 50);
+      } catch (e) {
+        finished = true;
+        handlers.onDone({
+          state: "failed",
+          text: e instanceof Error ? e.message : String(e),
+          contextId: lastCtx,
+          taskId,
+        });
+        cleanup();
+        resolve();
+      }
+    })();
   });
-
-  try {
-    await invoke("hermes_proxy_peer_stream", {
-      url: rpcUrlOf(base, card),
-      headers: { "Content-Type": "application/json", ...authHeaders(peer.token) },
-      body: JSON.stringify(body),
-    });
-    // done 事件可能排在 invoke promise 之后 — 兜底一拍后收尾
-    setTimeout(() => {
-      finish();
-      cleanup();
-    }, 50);
-  } catch (e) {
-    finished = true;
-    handlers.onDone({
-      state: "failed",
-      text: e instanceof Error ? e.message : String(e),
-      contextId: lastCtx,
-      taskId,
-    });
-    cleanup();
-  }
 }
 
 /** v0.5 — 取消进行中的任务（`CancelTask`，非流式 JSON-RPC，快速返回）。 */

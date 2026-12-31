@@ -305,6 +305,9 @@ export const peerDMStore = {
         });
       }
       if (!settled) {
+        // v0.5.3 — bridge 契约保证 onDone 先于 sendStream resolve, 本分支仅作
+        // 防御: 标记 settled 避免迟到的 onDone 往已 abort 的 bubble 追加文本。
+        settled = true;
         this.abortPeerStream();
         this.setError("对端流式响应异常结束。");
       }
